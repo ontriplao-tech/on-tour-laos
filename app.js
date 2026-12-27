@@ -1,15 +1,75 @@
-const tabs=[...document.querySelectorAll('.tab')];let activeKind='Stays';
-const feedback=document.getElementById('search-feedback'),destination=document.getElementById('destination'),checkin=document.getElementById('checkin'),checkout=document.getElementById('checkout'),form=document.getElementById('search-form');
-const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);checkin.min=localToday;checkout.min=localToday;
+(() => {
+const cfg=window.VAYGO_SUPABASE_CONFIG||{};
+const configured=!!(cfg.url&&cfg.anonKey&&!cfg.url.includes('YOUR_')&&!cfg.anonKey.includes('YOUR_'));
+const db=configured&&window.supabase?window.supabase.createClient(cfg.url,cfg.anonKey):null;
+const $=id=>document.getElementById(id);
+const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('year').textContent=new Date().getFullYear();
+const checkin=$('checkin'),checkout=$('checkout');
+checkin.min=localToday;checkout.min=localToday;
 checkin.addEventListener('change',()=>{checkout.min=checkin.value||localToday;if(checkout.value&&checkout.value<checkout.min)checkout.value='';});
-tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(item=>{item.classList.remove('active');item.setAttribute('aria-selected','false');});tab.classList.add('active');tab.setAttribute('aria-selected','true');activeKind=tab.dataset.kind;feedback.textContent='Search '+activeKind.toLowerCase()+' for your next journey.';}));
-form.addEventListener('submit',event=>{event.preventDefault();const place=destination.value.trim();if(!place){feedback.textContent='Please enter a destination.';return;}if(!checkin.value||!checkout.value||checkout.value<=checkin.value){feedback.textContent='Choose valid travel dates. Check-out must be after check-in.';return;}feedback.textContent='Your '+activeKind.toLowerCase()+' search for '+place+' is saved as a search request. Live supplier availability is not connected yet.';});
-document.getElementById('year').textContent=new Date().getFullYear();
-const dialog=document.getElementById('account'),accountForm=document.getElementById('account-form'),accountFeedback=document.getElementById('account-feedback'),switchButton=document.getElementById('account-switch');let accountMode='signin';
-document.querySelectorAll('a[href="#account"]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();dialog.showModal();}));
-document.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
-switchButton.addEventListener('click',()=>{accountMode=accountMode==='signin'?'signup':'signin';document.getElementById('account-title').textContent=accountMode==='signin'?'Sign in to VAYGO':'Create your VAYGO account';document.getElementById('account-submit').textContent=accountMode==='signin'?'Sign in':'Create account';switchButton.textContent=accountMode==='signin'?'Create a new account':'I already have an account';document.getElementById('account-password').autocomplete=accountMode==='signin'?'current-password':'new-password';accountFeedback.textContent=accountMode==='signin'?'Sign in to manage your journeys.':'Create an account to keep your travel details together.';});
-const cfg=window.VAYGO_SUPABASE_CONFIG||{},ready=cfg.url&&cfg.anonKey&&!cfg.url.includes('YOUR_')&&!cfg.anonKey.includes('YOUR_');
-const client=ready&&window.supabase?window.supabase.createClient(cfg.url,cfg.anonKey):null;
-accountForm.addEventListener('submit',async event=>{event.preventDefault();if(!client){accountFeedback.textContent='Account service is not configured yet. The site owner must add the Supabase project URL and publishable/anon key.';return;}const email=document.getElementById('account-email').value.trim(),password=document.getElementById('account-password').value;accountFeedback.textContent='Please wait…';const result=accountMode==='signup'?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});if(result.error){accountFeedback.textContent=result.error.message;return;}accountFeedback.textContent=accountMode==='signup'?'Account created. Check your email if confirmation is required, then sign in.':'Signed in successfully. Your account is connected.';if(accountMode==='signin')setTimeout(()=>dialog.close(),900);});
-document.querySelector('.menu-toggle').addEventListener('click',()=>{const nav=document.querySelector('.desktop-nav'),button=document.querySelector('.menu-toggle'),expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));nav.style.display=expanded?'':'flex';if(!expanded)Object.assign(nav.style,{position:'absolute',top:'66px',left:'0',right:'0',padding:'18px 24px',background:'#fff',flexDirection:'column',zIndex:'5',boxShadow:'0 12px 20px #101f3a12'});});
+let activeKind='stay',selectedProduct=null,currentUser=null,accountMode='signin';
+const kindMap={Stays:'stay',Flights:'flight',Tours:'tour',Transfers:'transfer'};
+document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeKind=kindMap[tab.dataset.kind]||'stay';$('search-feedback').textContent='Search '+tab.dataset.kind.toLowerCase()+' on VAYGO.';}));
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function money(value,currency='USD'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency}).format(Number(value||0));}catch{return Number(value||0).toFixed(2)+' '+currency;}}
+function renderProducts(rows){
+ const wrap=$('search-results'),grid=$('results-grid');grid.replaceChildren();$('results-count').textContent=rows.length+' listing(s)';wrap.hidden=false;
+ if(!rows.length){grid.append(el('p','form-note','No published listings match this search yet. Please try another destination or check back soon.'));return;}
+ rows.forEach(p=>{const card=el('article','result-card'),img=el('div','result-image');if(p.image_urls&&p.image_urls[0])img.style.backgroundImage='url("'+String(p.image_urls[0]).replace(/["\\]/g,'')+'")';else img.textContent='VAYGO';const body=el('div','result-body'),meta=el('p','result-meta',(p.type||'').replace('_',' ').toUpperCase()+' · '+(p.location||'Flexible location')),title=el('h3','',p.title),desc=el('p','result-description',p.description||'Discover this VAYGO travel option.'),price=el('strong','result-price',money(p.price,p.currency)+' '),unit=el('small','', 'per listing'),button=el('button','search-button result-book','Request booking');price.append(unit);button.type='button';button.addEventListener('click',()=>openBooking(p));body.append(meta,title,desc,price,button);card.append(img,body);grid.append(card);});
+}
+async function search(){
+ const feedback=$('search-feedback');if(!db){feedback.textContent='VAYGO search is not configured. Please try again later.';return;}
+ const place=$('destination').value.trim();feedback.textContent='Searching published VAYGO listings…';
+ let q=db.from('products').select('id,type,title,slug,description,provider_name,location,price,currency,inventory_count,image_urls,attributes').eq('is_published',true).order('created_at',{ascending:false}).limit(60);
+ if(activeKind)q=q.eq('type',activeKind);
+ if(place)q=q.or('title.ilike.%'+place+'%,location.ilike.%'+place+'%,description.ilike.%'+place+'%');
+ const {data,error}=await q;if(error){feedback.textContent='Search failed: '+error.message;return;}
+ feedback.textContent='Showing published listings only. Dates and inventory are subject to provider confirmation.';renderProducts(data||[]);
+}
+$('search-form').addEventListener('submit',e=>{e.preventDefault();search();});
+function openBooking(p){
+ selectedProduct=p;
+ if(!currentUser){$('account-feedback').textContent='Please sign in or create an account before requesting a booking.';$('account').showModal();return;}
+ $('booking-title').textContent=p.title;$('booking-price').textContent=money(p.price,p.currency)+' · '+(p.type||'').replace('_',' ');
+ $('booking-name').value=currentUser.user_metadata?.full_name||'';$('booking-email').value=currentUser.email||'';$('booking-feedback').textContent='';
+ $('booking-start').value=checkin.value||'';$('booking-end').value=checkout.value||'';
+ $('booking-dialog').showModal();
+}
+$('booking-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!db||!currentUser||!selectedProduct)return;
+ const start=$('booking-start').value||null,end=$('booking-end').value||null;
+ if(start&&end&&end<start){$('booking-feedback').textContent='End date must be on or after start date.';return;}
+ $('booking-feedback').textContent='Submitting booking request…';
+ const {data,error}=await db.rpc('create_booking',{p_items:[{product_id:selectedProduct.id,quantity:1}],p_customer_name:$('booking-name').value.trim(),p_customer_email:$('booking-email').value.trim(),p_customer_phone:$('booking-phone').value.trim()||null,p_travel_start:start,p_travel_end:end,p_travelers:Number($('booking-travelers').value),p_notes:$('booking-notes').value.trim()||null});
+ if(error){$('booking-feedback').textContent='Booking could not be submitted: '+error.message+' (the database booking function may still need to be installed).';return;}
+ $('booking-feedback').textContent='Booking request received. Reference: '+data.booking_reference+'. Status: pending. No payment has been taken.';
+ await loadBookings(); 
+});
+const account=$('account');
+document.querySelectorAll('a[href="#account"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();account.showModal();}));
+document.querySelector('.dialog-close').addEventListener('click',()=>account.close());
+account.addEventListener('click',e=>{if(e.target===account)account.close();});
+$('booking-dialog').querySelector('.booking-close').addEventListener('click',()=>$('booking-dialog').close());
+$('booking-dialog').addEventListener('click',e=>{if(e.target===$('booking-dialog'))$('booking-dialog').close();});
+$('account-switch').addEventListener('click',()=>{accountMode=accountMode==='signin'?'signup':'signin';$('account-title').textContent=accountMode==='signin'?'Sign in to VAYGO':'Create your VAYGO account';$('account-submit').textContent=accountMode==='signin'?'Sign in':'Create account';$('account-switch').textContent=accountMode==='signin'?'Create a new account':'I already have an account';$('account-password').autocomplete=accountMode==='signin'?'current-password':'new-password';});
+async function loadBookings(){
+ if(!db||!currentUser)return;
+ const {data,error}=await db.from('bookings').select('id,booking_reference,status,payment_status,total,currency,travel_start,travel_end,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(30);
+ const target=$('booking-history'),modal=$('account-history');target.replaceChildren();modal.replaceChildren();
+ if(error){target.append(el('p','form-note','Could not load booking history.'));return;}
+ if(!data?.length){target.append(el('p','form-note','No bookings yet. Explore VAYGO listings to plan your first journey.'));modal.append(el('p','form-note','No bookings yet.'));return;}
+ data.forEach(b=>{const row=el('article','history-row'),left=el('div',''),ref=el('strong','',b.booking_reference),details=el('p','',((b.travel_start||'Date to be confirmed')+(b.travel_end?' – '+b.travel_end:''))+' · '+new Date(b.created_at).toLocaleDateString()),right=el('div','history-total'),amount=el('strong','',money(b.total,b.currency)),status=el('span','status-pill',b.status+' · '+b.payment_status);left.append(ref,details);right.append(amount,status);row.append(left,right);target.append(row);modal.append(row.cloneNode(true));});
+}
+$('account-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!db){$('account-feedback').textContent='Account service is unavailable. Please contact VAYGO.';return;}
+ const email=$('account-email').value.trim(),password=$('account-password').value;$('account-feedback').textContent='Please wait…';
+ const result=accountMode==='signup'?await db.auth.signUp({email,password,options:{data:{full_name:''}}}):await db.auth.signInWithPassword({email,password});
+ if(result.error){$('account-feedback').textContent=result.error.message;return;}
+ if(accountMode==='signup'&&!result.data.session){$('account-feedback').textContent='Account created. Check your email to confirm, then sign in.';return;}
+ currentUser=result.data.user;$('account-feedback').textContent='Signed in as '+(currentUser.email||'VAYGO member');await loadBookings();
+ if(accountMode==='signin')setTimeout(()=>account.close(),700);
+});
+if(db){db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;if(currentUser)loadBookings();});db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;if(currentUser)loadBookings();});}
+document.querySelector('.menu-toggle').addEventListener('click',()=>{const nav=document.querySelector('.desktop-nav'),btn=document.querySelector('.menu-toggle'),expanded=btn.getAttribute('aria-expanded')==='true';btn.setAttribute('aria-expanded',String(!expanded));nav.style.display=expanded?'':'flex';if(!expanded)Object.assign(nav.style,{position:'absolute',top:'66px',left:'0',right:'0',padding:'18px 24px',background:'#fff',flexDirection:'column',zIndex:'5'});});
+})();
