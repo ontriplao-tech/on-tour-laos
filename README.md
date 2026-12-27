@@ -2,23 +2,38 @@
 
 **Tagline:** Your world. Your journey.
 
-A responsive frontend foundation for a global travel booking platform.
+VAYGO is a mobile-responsive travel platform frontend, currently published as a public preview through GitHub Pages.
 
-## Brand
+## Brand system
 - Deep Navy: `#101F3A`
 - Travel Cyan: `#35D5CF`
 - Sky Blue: `#438BFF`
 - Cloud White: `#F5F8FC`
 
-## Included
-- Responsive landing page
-- Booking category tabs (Stays, Flights, Tours, Transfers)
+## Current release
+- Responsive VAYGO landing page
+- Stays, flights, tours and transfers discovery sections
 - Destination showcase
-- Search form with date validation and traveler selection
-- Account placeholder dialog
+- Travel search form with date validation and traveler selection
+- Mobile navigation and account preview dialog
+- PWA manifest and brand favicon
+- Automated GitHub Pages deployment from `main`
 
-## Important
-This is the initial frontend prototype. It does not yet connect to live hotel/flight inventory, user accounts, payment processing, booking confirmations, or an admin database. Those require backend services and provider/payment integrations.
+## Public preview
+`https://ontriplao-tech.github.io/on-tour-laos/`
 
-## Run
-Open `index.html` in a browser or deploy the repository as a static site.
+A custom VAYGO domain can be connected later. GitHub Pages project-site addresses include the account and repository name until a custom domain is configured.
+
+## Not yet enabled — important
+This release is a frontend preview, not yet a production booking engine. It does not currently provide live hotel or flight inventory, confirmed reservations, customer accounts, payment processing, booking emails, or a production admin database. Those features require a secure backend, supplier integrations, payment-provider onboarding, and testing. Do not collect or accept customer payments through this preview.
+
+## Deployment
+The `.github/workflows/deploy.yml` workflow deploys the static website automatically when changes are pushed to `main`. GitHub Pages must use **GitHub Actions** as its source.
+
+## Next production milestones
+1. Backend database and secure authentication
+2. Admin dashboard and managed tour/hotel inventory
+3. Booking lifecycle, confirmation and cancellation workflows
+4. Payment provider integration after eligibility and compliance checks
+5. Supplier APIs for global flights, stays and activities
+6. Multilingual content, currency display and localization
