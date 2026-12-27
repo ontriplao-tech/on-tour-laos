@@ -98,6 +98,23 @@ $('account-form').addEventListener('submit',async e=>{
  currentUser=result.data.user;$('account-feedback').textContent='Signed in as '+(currentUser.email||'VAYGO member');await loadBookings();
  if(accountMode==='signin')setTimeout(()=>account.close(),700);
 });
-function syncMemberHeader(){const signed=!!currentUser;document.querySelectorAll('.header-actions .sign-in[href=\"#account\"],.header-actions .join').forEach(x=>x.hidden=signed);$('member-label').hidden=!signed;$('member-signout').hidden=!signed;$('member-label').textContent=signed?(currentUser.email||'VAYGO member'):'';}\n$('member-signout').addEventListener('click',async()=>{if(!db)return;const {error}=await db.auth.signOut();if(error){$('search-feedback').textContent='Could not sign out: '+error.message;return;}currentUser=null;syncMemberHeader();$('booking-history').replaceChildren(el('p','form-note','Sign in to view your VAYGO booking history.'));});\nif(db){db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});}else syncMemberHeader();
+function syncMemberHeader(){
+ const signed=!!currentUser;
+ document.querySelectorAll('.header-actions a[href="#account"]').forEach(x=>x.hidden=signed);
+ $('member-label').hidden=!signed;
+ $('member-signout').hidden=!signed;
+ $('member-label').textContent=signed?(currentUser.email||'VAYGO member'):'';
+}
+$('member-signout').addEventListener('click',async()=>{
+ if(!db)return;
+ const {error}=await db.auth.signOut();
+ if(error){$('search-feedback').textContent='Could not sign out: '+error.message;return;}
+ currentUser=null;syncMemberHeader();
+ $('booking-history').replaceChildren(el('p','form-note','Sign in to view your VAYGO booking history.'));
+});
+if(db){
+ db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});
+ db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});
+}else syncMemberHeader();
 document.querySelector('.menu-toggle').addEventListener('click',()=>{const nav=document.querySelector('.desktop-nav'),btn=document.querySelector('.menu-toggle'),expanded=btn.getAttribute('aria-expanded')==='true';btn.setAttribute('aria-expanded',String(!expanded));nav.style.display=expanded?'':'flex';if(!expanded)Object.assign(nav.style,{position:'absolute',top:'66px',left:'0',right:'0',padding:'18px 24px',background:'#fff',flexDirection:'column',zIndex:'5'});});
 })();
