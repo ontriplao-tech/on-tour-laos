@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101F3A">
-<meta name="description" content="VAYGO — Your world. Your journey. Discover stays, flights, tours, transfers, car rentals and travel packages in one place.">
+<meta name="description" content="VAYGO — Your world. Your journey. Discover stays, tours, transfers, car rentals and travel packages across Laos.">
 <title>VAYGO — Your World. Your Journey.</title>
 <link rel="icon" href="assets/vaygo-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest">
 <meta property="og:title" content="VAYGO — Your World. Your Journey.">
-<meta property="og:description" content="Discover stays, flights, tours and experiences with VAYGO.">
+<meta property="og:description" content="Discover stays, tours and experiences across Laos with VAYGO.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,14 +17,14 @@
 <body>
 <header class="site-header">
  <a class="brand" href="#" aria-label="VAYGO home"><img src="assets/vaygo-mark.svg" alt=""><span>VAYGO</span></a>
- <nav class="desktop-nav" aria-label="Main navigation"><a href="#stays">Stays</a><a href="#flights">Flights</a><a href="#tours">Tours</a><a href="#transfers">Transfers</a></nav>
+ <nav class="desktop-nav" aria-label="Main navigation"><a href="#stays">Stays</a><a href="#tours">Tours</a><a href="#transfers">Transfers</a></nav>
  <div class="header-actions"><select class="language" id="language-switch" aria-label="Select language"><option value="en">EN</option><option value="th">ไทย</option><option value="lo">ລາວ</option><option value="zh">中文</option></select><a class="sign-in" href="#account">Sign in</a><a class="join" href="#account">Create account</a><span id="member-label" class="member-label" hidden></span><button class="sign-in" id="member-profile" type="button" hidden>My profile</button><button class="sign-in" id="member-signout" type="button" hidden>Sign out</button><button class="menu-toggle" aria-label="Open menu">☰</button></div>
 </header>
 <main>
 <section class="hero">
  <div class="hero-content"><p class="eyebrow"><span></span> THE WORLD IS YOURS TO EXPLORE</p><h1>Your world.<br><em>Your journey.</em></h1><p class="hero-copy">Discover incredible places, stays and experiences. Plan your next journey with VAYGO.</p></div>
  <div class="search-panel">
-  <div class="tabs" role="tablist" aria-label="Booking category"><button class="tab active" data-kind="Stays">▣ <span>Stays</span></button><button class="tab" data-kind="Flights">✈ <span>Flights</span></button><button class="tab" data-kind="Tours">◇ <span>Tours</span></button><button class="tab" data-kind="Transfers">↗ <span>Transfers</span></button><button class="tab" data-kind="Car rental">🚘 <span>Car rental</span></button><button class="tab" data-kind="Packages">✧ <span>Packages</span></button></div>
+  <div class="tabs" role="tablist" aria-label="Booking category"><button class="tab active" data-kind="Stays">▣ <span>Stays</span></button><button class="tab" data-kind="Tours">◇ <span>Tours</span></button><button class="tab" data-kind="Transfers">↗ <span>Transfers</span></button><button class="tab" data-kind="Car rental">🚘 <span>Car rental</span></button><button class="tab" data-kind="Packages">✧ <span>Packages</span></button></div>
   <form id="search-form" class="search-form">
    <label class="field destination"><small>DESTINATION</small><input id="destination" placeholder="Where do you want to go?" autocomplete="off" required></label>
    <label class="field"><small>CHECK IN</small><input id="checkin" type="date" required></label>
@@ -46,7 +46,6 @@
 <section class="section services" id="explore"><div class="section-heading"><div><p class="eyebrow dark">EVERYTHING IN ONE PLACE</p><h2>Travel, made simple</h2><p>Build your trip with the services you need.</p></div></div>
  <div class="service-grid">
   <a class="service-card" href="#search-form" data-service-kind="Stays"><span class="service-icon">▣</span><h3>Stays & hotels</h3><p>Find places to stay for every kind of journey.</p><b>Explore stays →</b></a>
-  <a class="service-card" id="flights" href="#search-form" data-service-kind="Flights"><span class="service-icon">✈</span><h3>Flights</h3><p>Compare routes and plan your way there.</p><b>Explore flights →</b></a>
   <a class="service-card" id="tours" href="#search-form" data-service-kind="Tours"><span class="service-icon">◇</span><h3>Tours & activities</h3><p>Make room for unforgettable experiences.</p><b>Explore experiences →</b></a>
   <a class="service-card" id="transfers" href="#search-form" data-service-kind="Transfers"><span class="service-icon">↗</span><h3>Transfers & rides</h3><p>Get where you need to go with ease.</p><b>Explore transfers →</b></a>
   <a class="service-card" href="#search-form" data-service-kind="Car rental"><span class="service-icon">🚘</span><h3>Car rental</h3><p>Explore flexible ways to travel at your own pace.</p><b>Explore car rental →</b></a>
