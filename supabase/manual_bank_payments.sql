@@ -61,6 +61,6 @@ $$;
 drop trigger if exists manual_payment_status_sync on public.payment_submissions;
 create trigger manual_payment_status_sync before update of status on public.payment_submissions
 for each row execute function public.sync_manual_payment_status();
-grant select on public.bank_accounts to authenticated;
+grant select, insert, update, delete on public.bank_accounts to authenticated;
 grant select,insert on public.payment_submissions to authenticated;
 grant update on public.payment_submissions to authenticated;
