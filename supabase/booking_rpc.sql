@@ -54,8 +54,8 @@ begin
   loop
     v_qty := coalesce((v_item->>'quantity')::integer,1);
     select * into v_product from public.products where id = (v_item->>'product_id')::uuid and is_published = true;
-    insert into public.booking_items(booking_id,product_id,product_title_snapshot,product_type,quantity,unit_price,currency,details)
-    values(v_booking.id,v_product.id,v_product.title,v_product.type,v_qty,v_product.price,v_product.currency,'{}'::jsonb);
+    insert into public.booking_items(booking_id,product_id,product_title_snapshot,product_type,quantity,unit_price,unit_cost,currency,details)
+    values(v_booking.id,v_product.id,v_product.title,v_product.type,v_qty,v_product.price,v_product.cost_price,v_product.currency,'{}'::jsonb);
   end loop;
   return v_booking;
 end;
