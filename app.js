@@ -1,82 +1,15 @@
-const tabs = [...document.querySelectorAll('.tab')];
-let activeKind = 'Stays';
-
-const feedback = document.getElementById('search-feedback');
-const destination = document.getElementById('destination');
-const checkin = document.getElementById('checkin');
-const checkout = document.getElementById('checkout');
-const form = document.getElementById('search-form');
-
-// Prevent past travel dates and keep the return date after departure.
-const today = new Date();
-const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-checkin.min = localToday;
-checkout.min = localToday;
-checkin.addEventListener('change', () => {
-  checkout.min = checkin.value || localToday;
-  if (checkout.value && checkout.value < checkout.min) checkout.value = '';
-});
-
-tabs.forEach(tab => tab.addEventListener('click', () => {
-  tabs.forEach(item => {
-    item.classList.remove('active');
-    item.setAttribute('aria-selected', 'false');
-  });
-  tab.classList.add('active');
-  tab.setAttribute('aria-selected', 'true');
-  activeKind = tab.dataset.kind;
-  feedback.textContent = 'Search ' + activeKind.toLowerCase() + ' for your next journey.';
-}));
-
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  const place = destination.value.trim();
-  if (!place) {
-    feedback.textContent = 'Please enter a destination to continue.';
-    destination.focus();
-    return;
-  }
-  if (!checkin.value || !checkout.value) {
-    feedback.textContent = 'Please choose your travel dates to continue.';
-    return;
-  }
-  if (checkout.value <= checkin.value) {
-    feedback.textContent = 'Your return date must be after your departure date.';
-    checkout.focus();
-    return;
-  }
-  const travelers = document.getElementById('travelers').value;
-  feedback.textContent = 'Your ' + activeKind.toLowerCase() + ' search for ' + place +
-    ' (' + checkin.value + ' – ' + checkout.value + ', ' + travelers +
-    ') is prepared. Live availability and secure booking are coming soon.';
-});
-
-document.getElementById('year').textContent = new Date().getFullYear();
-
-const dialog = document.getElementById('account');
-document.querySelectorAll('a[href="#account"]').forEach(link => link.addEventListener('click', event => {
-  event.preventDefault();
-  dialog.showModal();
-}));
-document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', event => {
-  if (event.target === dialog) dialog.close();
-});
-
-document.querySelector('.menu-toggle').addEventListener('click', () => {
-  const nav = document.querySelector('.desktop-nav');
-  const expanded = document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'true';
-  document.querySelector('.menu-toggle').setAttribute('aria-expanded', String(!expanded));
-  nav.style.display = expanded ? '' : 'flex';
-  if (!expanded) {
-    nav.style.position = 'absolute';
-    nav.style.top = '66px';
-    nav.style.left = '0';
-    nav.style.right = '0';
-    nav.style.padding = '18px 24px';
-    nav.style.background = '#fff';
-    nav.style.flexDirection = 'column';
-    nav.style.zIndex = '5';
-    nav.style.boxShadow = '0 12px 20px #101f3a12';
-  }
-});
+const tabs=[...document.querySelectorAll('.tab')];let activeKind='Stays';
+const feedback=document.getElementById('search-feedback'),destination=document.getElementById('destination'),checkin=document.getElementById('checkin'),checkout=document.getElementById('checkout'),form=document.getElementById('search-form');
+const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);checkin.min=localToday;checkout.min=localToday;
+checkin.addEventListener('change',()=>{checkout.min=checkin.value||localToday;if(checkout.value&&checkout.value<checkout.min)checkout.value='';});
+tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(item=>{item.classList.remove('active');item.setAttribute('aria-selected','false');});tab.classList.add('active');tab.setAttribute('aria-selected','true');activeKind=tab.dataset.kind;feedback.textContent='Search '+activeKind.toLowerCase()+' for your next journey.';}));
+form.addEventListener('submit',event=>{event.preventDefault();const place=destination.value.trim();if(!place){feedback.textContent='Please enter a destination.';return;}if(!checkin.value||!checkout.value||checkout.value<=checkin.value){feedback.textContent='Choose valid travel dates. Check-out must be after check-in.';return;}feedback.textContent='Your '+activeKind.toLowerCase()+' search for '+place+' is saved as a search request. Live supplier availability is not connected yet.';});
+document.getElementById('year').textContent=new Date().getFullYear();
+const dialog=document.getElementById('account'),accountForm=document.getElementById('account-form'),accountFeedback=document.getElementById('account-feedback'),switchButton=document.getElementById('account-switch');let accountMode='signin';
+document.querySelectorAll('a[href="#account"]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();dialog.showModal();}));
+document.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+switchButton.addEventListener('click',()=>{accountMode=accountMode==='signin'?'signup':'signin';document.getElementById('account-title').textContent=accountMode==='signin'?'Sign in to VAYGO':'Create your VAYGO account';document.getElementById('account-submit').textContent=accountMode==='signin'?'Sign in':'Create account';switchButton.textContent=accountMode==='signin'?'Create a new account':'I already have an account';document.getElementById('account-password').autocomplete=accountMode==='signin'?'current-password':'new-password';accountFeedback.textContent=accountMode==='signin'?'Sign in to manage your journeys.':'Create an account to keep your travel details together.';});
+const cfg=window.VAYGO_SUPABASE_CONFIG||{},ready=cfg.url&&cfg.anonKey&&!cfg.url.includes('YOUR_')&&!cfg.anonKey.includes('YOUR_');
+const client=ready&&window.supabase?window.supabase.createClient(cfg.url,cfg.anonKey):null;
+accountForm.addEventListener('submit',async event=>{event.preventDefault();if(!client){accountFeedback.textContent='Account service is not configured yet. The site owner must add the Supabase project URL and publishable/anon key.';return;}const email=document.getElementById('account-email').value.trim(),password=document.getElementById('account-password').value;accountFeedback.textContent='Please wait…';const result=accountMode==='signup'?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});if(result.error){accountFeedback.textContent=result.error.message;return;}accountFeedback.textContent=accountMode==='signup'?'Account created. Check your email if confirmation is required, then sign in.':'Signed in successfully. Your account is connected.';if(accountMode==='signin')setTimeout(()=>dialog.close(),900);});
+document.querySelector('.menu-toggle').addEventListener('click',()=>{const nav=document.querySelector('.desktop-nav'),button=document.querySelector('.menu-toggle'),expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));nav.style.display=expanded?'':'flex';if(!expanded)Object.assign(nav.style,{position:'absolute',top:'66px',left:'0',right:'0',padding:'18px 24px',background:'#fff',flexDirection:'column',zIndex:'5',boxShadow:'0 12px 20px #101f3a12'});});
