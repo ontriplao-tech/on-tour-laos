@@ -67,7 +67,16 @@ $('payment-proof-form').addEventListener('submit',async e=>{
  const amount=Number(lastBookingTotal||0),currency=lastBookingCurrency;
  if(!amount||currency!==bank.currency.trim().toUpperCase()){$('payment-feedback').textContent='Please contact VAYGO to confirm the payment amount and currency for this booking.';return;}
  $('payment-feedback').textContent='Submitting transfer details…';
- const {error}=await db.from('payment_submissions').insert({booking_id:lastBookingId,user_id:currentUser.id,bank_account_id:bank.id,amount,currency,transfer_reference:$('payment-reference').value.trim(),proof_url:$('payment-proof-url').value.trim()||null,status:'pending'});
+ let proofPath=null;const proofFile=$('payment-proof-file').files?.[0];
+ if(proofFile){
+  if(!['image/jpeg','image/png','image/webp'].includes(proofFile.type)||proofFile.size>5242880){$('payment-feedback').textContent='Choose a PNG, JPG or WebP image up to 5 MB.';return;}
+  const ext=proofFile.type==='image/png'?'png':proofFile.type==='image/webp'?'webp':'jpg';
+  const path=currentUser.id+'/'+lastBookingId+'/'+Date.now()+'.'+ext;
+  const upload=await db.storage.from('payment-proofs').upload(path,proofFile,{upsert:false,contentType:proofFile.type});
+  if(upload.error){$('payment-feedback').textContent='Could not upload proof image: '+upload.error.message;return;}
+  proofPath=path;
+ }
+ const {error}=await db.from('payment_submissions').insert({booking_id:lastBookingId,user_id:currentUser.id,bank_account_id:bank.id,amount,currency,transfer_reference:$('payment-reference').value.trim(),proof_url:proofPath||$('payment-proof-url').value.trim()||null,status:'pending'});
  if(error){$('payment-feedback').textContent='Could not submit payment details: '+error.message;return;}
  $('payment-feedback').textContent='Transfer details submitted. Your payment is pending manual verification by VAYGO. Please do not submit again.';
  $('payment-proof-form').querySelector('button').disabled=true;
