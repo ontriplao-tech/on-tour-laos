@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101F3A">
-<meta name="description" content="VAYGO — Your world. Your journey. Discover stays, flights, tours and transfers in one place.">
+<meta name="description" content="VAYGO — Your world. Your journey. Discover stays, flights, tours, transfers, car rentals and travel packages in one place.">
 <title>VAYGO — Your World. Your Journey.</title>
 <link rel="icon" href="assets/vaygo-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest">
@@ -18,7 +18,7 @@
 <header class="site-header">
  <a class="brand" href="#" aria-label="VAYGO home"><img src="assets/vaygo-mark.svg" alt=""><span>VAYGO</span></a>
  <nav class="desktop-nav" aria-label="Main navigation"><a href="#stays">Stays</a><a href="#flights">Flights</a><a href="#tours">Tours</a><a href="#transfers">Transfers</a></nav>
- <div class="header-actions"><button class="language" type="button" aria-label="Language">EN⌄</button><a class="sign-in" href="#account">Sign in</a><a class="join" href="#account">Create account</a><button class="menu-toggle" aria-label="Open menu">☰</button></div>
+ <div class="header-actions"><select class="language" id="language-switch" aria-label="Select language"><option value="en">EN</option><option value="th">ไทย</option><option value="lo">ລາວ</option><option value="zh">中文</option></select><a class="sign-in" href="#account">Sign in</a><a class="join" href="#account">Create account</a><button class="menu-toggle" aria-label="Open menu">☰</button></div>
 </header>
 <main>
 <section class="hero">
@@ -62,4 +62,5 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="app.js"></script>
+<script src="i18n.js"></script>
 </body></html>
