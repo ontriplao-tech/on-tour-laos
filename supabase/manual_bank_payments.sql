@@ -64,3 +64,21 @@ for each row execute function public.sync_manual_payment_status();
 grant select, insert, update, delete on public.bank_accounts to authenticated;
 grant select,insert on public.payment_submissions to authenticated;
 grant update on public.payment_submissions to authenticated;
+
+
+-- VAYGO QR image uploads (Supabase Storage)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('bank-qr', 'bank-qr', true, 5242880, array['image/png','image/jpeg','image/webp'])
+on conflict (id) do update set public=excluded.public, file_size_limit=excluded.file_size_limit, allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists "Public can view VAYGO bank QR images" on storage.objects;
+create policy "Public can view VAYGO bank QR images" on storage.objects for select to public using (bucket_id='bank-qr');
+
+drop policy if exists "Admins upload VAYGO bank QR images" on storage.objects;
+create policy "Admins upload VAYGO bank QR images" on storage.objects for insert to authenticated with check (bucket_id='bank-qr' and public.current_app_role()='admin');
+
+drop policy if exists "Admins update VAYGO bank QR images" on storage.objects;
+create policy "Admins update VAYGO bank QR images" on storage.objects for update to authenticated using (bucket_id='bank-qr' and public.current_app_role()='admin') with check (bucket_id='bank-qr' and public.current_app_role()='admin');
+
+drop policy if exists "Admins delete VAYGO bank QR images" on storage.objects;
+create policy "Admins delete VAYGO bank QR images" on storage.objects for delete to authenticated using (bucket_id='bank-qr' and public.current_app_role()='admin');
