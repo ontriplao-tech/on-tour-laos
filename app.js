@@ -8,7 +8,7 @@ $('year').textContent=new Date().getFullYear();
 const checkin=$('checkin'),checkout=$('checkout');
 checkin.min=localToday;checkout.min=localToday;
 checkin.addEventListener('change',()=>{checkout.min=checkin.value||localToday;if(checkout.value&&checkout.value<checkout.min)checkout.value='';});
-let activeKind='stay',selectedProduct=null,currentUser=null,accountMode='signin';
+let activeKind='stay',selectedProduct=null,currentUser=null,accountMode='signin',lastBookingId=null,activeBankAccounts=[];
 const kindMap={Stays:'stay',Flights:'flight',Tours:'tour',Transfers:'transfer','Car rental':'car_rental',Packages:'package'};
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeKind=kindMap[tab.dataset.kind]||'stay';$('search-feedback').textContent='Search '+tab.dataset.kind.toLowerCase()+' on VAYGO.';}));
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -44,9 +44,36 @@ $('booking-form').addEventListener('submit',async e=>{
  $('booking-feedback').textContent='Submitting booking request…';
  const {data,error}=await db.rpc('create_booking',{p_items:[{product_id:selectedProduct.id,quantity:1}],p_customer_name:$('booking-name').value.trim(),p_customer_email:$('booking-email').value.trim(),p_customer_phone:$('booking-phone').value.trim()||null,p_travel_start:start,p_travel_end:end,p_travelers:Number($('booking-travelers').value),p_notes:$('booking-notes').value.trim()||null});
  if(error){$('booking-feedback').textContent='Booking could not be submitted: '+error.message+' (the database booking function may still need to be installed).';return;}
- $('booking-feedback').textContent='Booking request received. Reference: '+data.booking_reference+'. Status: pending. No payment has been taken.';
+ lastBookingId=data.booking_id||data.id||null;
+ $('booking-feedback').textContent='Booking request received. Reference: '+data.booking_reference+'. Status: pending. Choose a bank account below to pay manually.';
+ $('manual-payment-step').hidden=false;
+ await loadManualBankAccounts();
  await loadBookings(); 
 });
+
+async function loadManualBankAccounts(){
+ const select=$('payment-bank'),details=$('payment-bank-details');select.replaceChildren();details.textContent='Loading bank accounts…';activeBankAccounts=[];
+ if(!db){details.textContent='Payment service unavailable.';return;}
+ const {data,error}=await db.from('bank_accounts').select('id,bank_name,account_name,account_number,currency,qr_image_url,instructions').eq('is_active',true).order('bank_name');
+ if(error){details.textContent='Manual payment setup is not available yet. Please contact VAYGO.';return;}
+ activeBankAccounts=data||[];
+ if(!activeBankAccounts.length){details.textContent='No bank account has been added yet. Please contact VAYGO for payment instructions.';return;}
+ activeBankAccounts.forEach(b=>{const option=document.createElement('option');option.value=b.id;option.textContent=b.bank_name+' · '+b.currency.trim();select.append(option);});
+ function show(){const b=activeBankAccounts.find(x=>x.id===select.value);details.replaceChildren();if(!b)return;[b.bank_name,b.account_name,'Account: '+b.account_number,'Currency: '+b.currency.trim(),b.instructions||''].forEach(t=>details.append(el('p','',t)));if(b.qr_image_url){const img=document.createElement('img');img.src=b.qr_image_url;img.alt=b.bank_name+' payment QR code';img.loading='lazy';img.style.maxWidth='220px';img.style.width='100%';details.append(img);}}
+ select.onchange=show;show();
+}
+$('payment-proof-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!db||!currentUser||!lastBookingId){$('payment-feedback').textContent='Booking reference is missing. Please contact VAYGO support.';return;}
+ const bank=activeBankAccounts.find(x=>x.id===$('payment-bank').value);if(!bank){$('payment-feedback').textContent='No bank account is available. Please contact VAYGO.';return;}
+ const amount=Number(selectedProduct?.price||0),currency=(selectedProduct?.currency||bank.currency).trim().toUpperCase();
+ if(!amount||currency!==bank.currency.trim().toUpperCase()){$('payment-feedback').textContent='Please contact VAYGO to confirm the payment amount and currency for this booking.';return;}
+ $('payment-feedback').textContent='Submitting transfer details…';
+ const {error}=await db.from('payment_submissions').insert({booking_id:lastBookingId,user_id:currentUser.id,bank_account_id:bank.id,amount,currency,transfer_reference:$('payment-reference').value.trim(),proof_url:$('payment-proof-url').value.trim()||null,status:'pending'});
+ if(error){$('payment-feedback').textContent='Could not submit payment details: '+error.message;return;}
+ $('payment-feedback').textContent='Transfer details submitted. Your payment is pending manual verification by VAYGO. Please do not submit again.';
+ $('payment-proof-form').querySelector('button').disabled=true;
+});
+
 const account=$('account');
 document.querySelectorAll('a[href="#account"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();account.showModal();}));
 document.querySelector('.dialog-close').addEventListener('click',()=>account.close());
