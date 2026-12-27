@@ -1,6 +1,6 @@
 # VAYGO backend setup
 
-The public GitHub Pages site is a static frontend connected to Supabase Auth and PostgreSQL. This repository includes row-level security, customer booking history, a secure booking-request RPC, and an Admin operations console.
+The public GitHub Pages site is a static frontend connected to Supabase Auth and PostgreSQL. This repository includes row-level security, customer booking history, a secure booking-request RPC, manual bank-transfer review and an Admin operations console.
 
 ## What is ready
 - Core data model: profiles, roles, destinations, products, bookings, booking items, payment transactions and audit logs.
@@ -20,10 +20,10 @@ The public GitHub Pages site is a static frontend connected to Supabase Auth and
 - Supabase project URL and anon key to be configured in a client integration.
 - Email delivery provider and templates.
 - Payment gateway account approved for the business's country and currency.
-- Live supplier agreements/APIs for hotels, flights and activities.
+- Local provider agreements and operational confirmation for stays, tours, transfers, car rentals and packages. VAYGO does not sell flights.
 - Legal business details, terms, privacy and cancellation policies.
 
-No live payment or confirmed reservation is enabled by this schema alone. Do not accept customer money until server-side payment verification, webhook handling, refund flows and end-to-end testing are complete.
+VAYGO currently accepts booking requests for manual review. Local providers must confirm availability before a booking is confirmed. Manual bank transfers are reviewed by an administrator against the actual bank account; no automatic payment gateway or instant supplier inventory is connected.
 
 
 ## Booking request function
