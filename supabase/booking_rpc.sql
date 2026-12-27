@@ -22,14 +22,14 @@ declare
   v_product public.products;
   v_qty integer;
   v_subtotal numeric(12,2) := 0;
-  v_count integer := 0;
+  v_currency char(3) := null;
 begin
   if v_user is null then raise exception 'Sign in is required to request a booking'; end if;
   if coalesce(trim(p_customer_name),'') = '' then raise exception 'Customer name is required'; end if;
   if coalesce(trim(p_customer_email),'') = '' then raise exception 'Customer email is required'; end if;
   if p_travelers is null or p_travelers < 1 or p_travelers > 30 then raise exception 'Traveler count must be between 1 and 30'; end if;
   if p_travel_start is not null and p_travel_end is not null and p_travel_end < p_travel_start then raise exception 'End date cannot be before start date'; end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 10 then raise exception 'Select between 1 and 10 products'; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 10 then raise exception 'Select between 1 and 10 products'; end if;
 
   for v_item in select value from jsonb_array_elements(p_items)
   loop
@@ -39,12 +39,13 @@ begin
       where id = (v_item->>'product_id')::uuid and is_published = true
       for share;
     if not found then raise exception 'A selected listing is no longer available'; end if;
+    if v_currency is null then v_currency := v_product.currency;
+    elsif v_currency <> v_product.currency then raise exception 'A single booking request must use one currency'; end if;
     v_subtotal := v_subtotal + (v_product.price * v_qty);
-    v_count := v_count + 1;
   end loop;
 
   insert into public.bookings(user_id,customer_name,customer_email,customer_phone,status,payment_status,currency,subtotal,fees,total,travel_start,travel_end,travelers,notes)
-  values(v_user,trim(p_customer_name),trim(p_customer_email),nullif(trim(p_customer_phone),''),'pending','unpaid','USD',v_subtotal,0,v_subtotal,p_travel_start,p_travel_end,p_travelers,nullif(trim(p_notes),'' ))
+  values(v_user,trim(p_customer_name),trim(p_customer_email),nullif(trim(p_customer_phone),''),'pending','unpaid',coalesce(v_currency,'USD'),v_subtotal,0,v_subtotal,p_travel_start,p_travel_end,p_travelers,nullif(trim(p_notes),'' ))
   returning * into v_booking;
 
   for v_item in select value from jsonb_array_elements(p_items)
