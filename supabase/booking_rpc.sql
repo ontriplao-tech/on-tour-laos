@@ -1,5 +1,7 @@
 -- VAYGO booking request RPC (run once in Supabase SQL Editor)
 -- Creates pending booking requests using database-owned product prices.
+-- Direct client inserts are disabled so customers cannot forge paid/confirmed bookings.
+revoke insert on public.bookings, public.booking_items from anon, authenticated;
 create or replace function public.create_booking(
   p_items jsonb,
   p_customer_name text,
