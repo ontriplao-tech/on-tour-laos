@@ -23,7 +23,7 @@ async function search(){
  const place=$('destination').value.trim();feedback.textContent='Searching published VAYGO listings…';
  let q=db.from('products').select('id,type,title,slug,description,provider_name,location,price,currency,inventory_count,image_urls,attributes').eq('is_published',true).order('created_at',{ascending:false}).limit(60);
  if(activeKind)q=q.eq('type',activeKind);
- if(place)q=q.or('title.ilike.%'+place+'%,location.ilike.%'+place+'%,description.ilike.%'+place+'%');
+ if(place){const safe=place.replace(/[,%()\"']/g,' ').replace(/[*]/g,' ').trim();if(safe)q=q.or('title.ilike.%'+safe+'%,location.ilike.%'+safe+'%,description.ilike.%'+safe+'%');}
  const {data,error}=await q;if(error){feedback.textContent='Search failed: '+error.message;return;}
  feedback.textContent='Showing published listings only. Dates and inventory are subject to provider confirmation.';renderProducts(data||[]);
 }
