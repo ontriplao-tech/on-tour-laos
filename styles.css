@@ -9,3 +9,6 @@
 
 .member-label{font-size:12px;font-weight:700;color:var(--navy);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.header-actions button.sign-in{border:0;background:transparent;cursor:pointer;padding:8px 0}@media(max-width:640px){.member-label{display:none}}
 .profile-panel{margin-top:20px;padding-top:18px;border-top:1px solid #e5eaf1}.profile-panel h3{margin:0 0 14px}.profile-panel .field{margin:10px 0}.member-label{max-width:130px}
+
+/* Simplified VAYGO search */
+.search-form{grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch}.search-form .destination{grid-column:auto}.search-form .search-button{min-width:190px}@media(max-width:620px){.search-form{grid-template-columns:1fr}.search-form .search-button{grid-column:auto;width:100%;min-width:0}.search-panel{margin-top:28px}.tabs{gap:4px}.tab{font-size:12px;padding:9px 10px}}
