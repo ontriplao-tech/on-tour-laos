@@ -1,0 +1,66 @@
+-- VAYGO manual bank transfer payments
+create table if not exists public.bank_accounts (
+  id uuid primary key default gen_random_uuid(),
+  bank_name text not null,
+  account_name text not null,
+  account_number text not null,
+  currency char(3) not null default 'USD',
+  qr_image_url text,
+  instructions text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.payment_submissions (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id) on delete restrict,
+  user_id uuid not null references auth.users(id) on delete restrict,
+  bank_account_id uuid references public.bank_accounts(id) on delete set null,
+  amount numeric(12,2) not null check (amount > 0),
+  currency char(3) not null,
+  transfer_reference text,
+  proof_url text,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  submitted_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id)
+);
+create index if not exists payment_submissions_booking_idx on public.payment_submissions(booking_id,submitted_at desc);
+alter table public.bank_accounts enable row level security;
+alter table public.payment_submissions enable row level security;
+drop policy if exists "Customers view active bank accounts" on public.bank_accounts;
+create policy "Customers view active bank accounts" on public.bank_accounts for select to authenticated using (is_active = true or public.current_app_role() = 'admin');
+drop policy if exists "Admins manage bank accounts" on public.bank_accounts;
+create policy "Admins manage bank accounts" on public.bank_accounts for all to authenticated using (public.current_app_role() = 'admin') with check (public.current_app_role() = 'admin');
+drop policy if exists "Customers read own payment submissions" on public.payment_submissions;
+create policy "Customers read own payment submissions" on public.payment_submissions for select to authenticated using (user_id = auth.uid() or public.current_app_role() = 'admin');
+drop policy if exists "Customers submit own payment proof" on public.payment_submissions;
+create policy "Customers submit own payment proof" on public.payment_submissions for insert to authenticated with check (
+ user_id = auth.uid() and status = 'pending'
+ and exists (select 1 from public.bookings b where b.id = booking_id and b.user_id = auth.uid())
+);
+drop policy if exists "Admins review payment submissions" on public.payment_submissions;
+create policy "Admins review payment submissions" on public.payment_submissions for update to authenticated using (public.current_app_role() = 'admin') with check (public.current_app_role() = 'admin');
+create or replace function public.sync_manual_payment_status()
+returns trigger language plpgsql security definer set search_path=public
+as $$
+begin
+ if new.status is distinct from old.status then
+   new.reviewed_at := now();
+   new.reviewed_by := auth.uid();
+   if new.status = 'approved' then
+     update public.bookings set payment_status='paid' where id=new.booking_id;
+   elsif new.status = 'rejected' then
+     update public.bookings set payment_status='failed' where id=new.booking_id;
+   elsif new.status = 'pending' then
+     update public.bookings set payment_status='pending' where id=new.booking_id;
+   end if;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists manual_payment_status_sync on public.payment_submissions;
+create trigger manual_payment_status_sync before update of status on public.payment_submissions
+for each row execute function public.sync_manual_payment_status();
+grant select on public.bank_accounts to authenticated;
+grant select,insert on public.payment_submissions to authenticated;
+grant update on public.payment_submissions to authenticated;
