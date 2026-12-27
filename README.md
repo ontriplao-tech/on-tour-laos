@@ -55,3 +55,11 @@ The `.github/workflows/deploy.yml` workflow deploys the static website automatic
 4. The public website supports Supabase email/password sign-up and sign-in after configuration.
 5. The admin page verifies the signed-in user's `user_roles.role = 'admin'` before showing database counts. It is read-only in this release.
 6. Configure the Supabase Auth Site URL and Redirect URLs to include `https://ontriplao-tech.github.io` and `https://ontriplao-tech.github.io/on-tour-laos/`.
+
+
+## VAYGO operational release
+- Public catalog search reads published products from Supabase.
+- Signed-in customers can submit pending booking requests and view their own booking history.
+- Admin can create, edit, publish and delete products and destinations, review bookings, update booking status, and view customer profiles.
+- Run `supabase/booking_rpc.sql` in the Supabase SQL Editor once to enable secure booking requests.
+- No payment collection, live supplier inventory, flight ticketing, or automatic confirmation is enabled. These require approved payment/supplier integrations and server-side webhooks.
