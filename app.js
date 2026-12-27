@@ -5,9 +5,7 @@ const db=configured&&window.supabase?window.supabase.createClient(cfg.url,cfg.an
 const $=id=>document.getElementById(id);
 const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('year').textContent=new Date().getFullYear();
-const checkin=$('checkin'),checkout=$('checkout');
-checkin.min=localToday;checkout.min=localToday;
-checkin.addEventListener('change',()=>{checkout.min=checkin.value||localToday;if(checkout.value&&checkout.value<checkout.min)checkout.value='';});
+ 
 let activeKind='stay',selectedProduct=null,currentUser=null,accountMode='signin',lastBookingId=null,lastBookingTotal=0,lastBookingCurrency='USD',activeBankAccounts=[];
 const kindMap={Stays:'stay',Tours:'tour',Transfers:'transfer','Car rental':'car_rental',Packages:'package'};
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeKind=kindMap[tab.dataset.kind]||'stay';$('search-feedback').textContent='Search '+tab.dataset.kind.toLowerCase()+' on VAYGO.';}));
@@ -34,7 +32,7 @@ function openBooking(p){
  if(!currentUser){$('account-feedback').textContent='Please sign in or create an account before requesting a booking.';$('account').showModal();return;}
  $('booking-title').textContent=p.title;$('booking-price').textContent=money(p.price,p.currency)+' · '+(p.type||'').replace('_',' ');
  $('booking-name').value=currentUser.user_metadata?.full_name||'';$('booking-email').value=currentUser.email||'';$('booking-feedback').textContent='';
- $('booking-start').value=checkin.value||'';$('booking-end').value=checkout.value||'';
+ $('booking-start').value='';$('booking-end').value='';
  $('booking-dialog').showModal();
 }
 $('booking-form').addEventListener('submit',async e=>{
