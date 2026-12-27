@@ -1,12 +1,12 @@
 # VAYGO backend setup
 
-The public GitHub Pages site is a static frontend. This repository now includes a Supabase PostgreSQL schema with row-level security and an Admin operations preview.
+The public GitHub Pages site is a static frontend connected to Supabase Auth and PostgreSQL. This repository includes row-level security, customer booking history, a secure booking-request RPC, and an Admin operations console.
 
 ## What is ready
 - Core data model: profiles, roles, destinations, products, bookings, booking items, payment transactions and audit logs.
 - Row-level security policies for public catalog reads, customer-owned bookings and staff/admin operations.
 - New-user trigger that creates a customer profile and role.
-- Admin preview at `/admin.html` (does not access live data yet).
+- Connected Admin operations at `/admin.html` for catalog, destinations, booking statuses and customer profiles (after frontend configuration).
 
 ## Activate the database
 1. Create a Supabase project at https://supabase.com/dashboard.
