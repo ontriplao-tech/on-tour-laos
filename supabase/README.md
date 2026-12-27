@@ -24,3 +24,7 @@ The public GitHub Pages site is a static frontend. This repository now includes 
 - Legal business details, terms, privacy and cancellation policies.
 
 No live payment or confirmed reservation is enabled by this schema alone. Do not accept customer money until server-side payment verification, webhook handling, refund flows and end-to-end testing are complete.
+
+
+## Booking request function
+Run `supabase/booking_rpc.sql` once in the Supabase SQL Editor. It creates a secure database function that derives prices from published products and creates pending, unpaid booking requests. The browser cannot mark bookings paid or confirmed through this function.
