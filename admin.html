@@ -30,7 +30,7 @@
 <p class="admin-footnote">Only mark a transfer approved after checking the actual credit in your bank account. VAYGO does not automatically verify transfers or store uploaded files; customers provide a transfer reference and optional proof-image URL.</p>
 </section>
 <section class="admin-section" id="customers-section" hidden><div class="section-title"><div><p class="eyebrow">CUSTOMER DIRECTORY</p><h2>Customers</h2></div><button class="link-button secondary" id="refresh-customers">Refresh</button></div><div id="customers-list" class="data-list"></div></section>
-<p class="admin-footnote">VAYGO currently records booking requests as pending. No payment is collected, and no hotel, airline or activity supplier inventory is confirmed by this dashboard.</p>
+<p class="admin-footnote">VAYGO currently records booking requests as pending. No payment is collected automatically. Hotel, tour and activity requests must be checked and confirmed by the VAYGO team with the local provider.</p>
 </section></main><footer>VAYGO · YOUR WORLD. YOUR JOURNEY.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script>
 (()=>{const cfg=window.VAYGO_SUPABASE_CONFIG||{},ok=cfg.url&&cfg.anonKey&&!cfg.url.includes('YOUR_')&&!cfg.anonKey.includes('YOUR_'),db=ok&&window.supabase?window.supabase.createClient(cfg.url,cfg.anonKey):null,$=id=>document.getElementById(id),login=$('login-panel'),dash=$('dashboard'),msg=$('login-message');if(!db){$('connection-status').textContent='NOT CONFIGURED';return;}$('connection-status').textContent='CONNECTED';$('setup-notice').hidden=true;
