@@ -95,3 +95,18 @@ create policy "Admins update VAYGO bank QR images" on storage.objects for update
 
 drop policy if exists "Admins delete VAYGO bank QR images" on storage.objects;
 create policy "Admins delete VAYGO bank QR images" on storage.objects for delete to authenticated using (bucket_id='bank-qr' and public.current_app_role()='admin');
+
+ 
+-- Private customer payment-proof uploads. Apply this upgrade in Supabase SQL Editor.
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('payment-proofs','payment-proofs',false,5242880,array['image/png','image/jpeg','image/webp'])
+on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+drop policy if exists "Customers upload own VAYGO payment proofs" on storage.objects;
+create policy "Customers upload own VAYGO payment proofs" on storage.objects for insert to authenticated
+with check (bucket_id='payment-proofs' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "Customers read own VAYGO payment proofs" on storage.objects;
+create policy "Customers read own VAYGO payment proofs" on storage.objects for select to authenticated
+using (bucket_id='payment-proofs' and ((storage.foldername(name))[1]=auth.uid()::text or public.current_app_role()='admin'));
+drop policy if exists "Customers delete own VAYGO payment proofs" on storage.objects;
+create policy "Customers delete own VAYGO payment proofs" on storage.objects for delete to authenticated
+using (bucket_id='payment-proofs' and (storage.foldername(name))[1]=auth.uid()::text);
