@@ -61,6 +61,19 @@ $$;
 drop trigger if exists manual_payment_status_sync on public.payment_submissions;
 create trigger manual_payment_status_sync before update of status on public.payment_submissions
 for each row execute function public.sync_manual_payment_status();
+
+-- Mark the booking as awaiting payment as soon as a customer submits a transfer.
+create or replace function public.mark_manual_payment_pending()
+returns trigger language plpgsql security definer set search_path=public
+as $
+begin
+ update public.bookings set payment_status='pending' where id=new.booking_id;
+ return new;
+end;
+$;
+drop trigger if exists manual_payment_pending_on_insert on public.payment_submissions;
+create trigger manual_payment_pending_on_insert after insert on public.payment_submissions
+for each row execute function public.mark_manual_payment_pending();
 grant select, insert, update, delete on public.bank_accounts to authenticated;
 grant select,insert on public.payment_submissions to authenticated;
 grant update on public.payment_submissions to authenticated;
