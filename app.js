@@ -9,7 +9,7 @@ const checkin=$('checkin'),checkout=$('checkout');
 checkin.min=localToday;checkout.min=localToday;
 checkin.addEventListener('change',()=>{checkout.min=checkin.value||localToday;if(checkout.value&&checkout.value<checkout.min)checkout.value='';});
 let activeKind='stay',selectedProduct=null,currentUser=null,accountMode='signin';
-const kindMap={Stays:'stay',Flights:'flight',Tours:'tour',Transfers:'transfer'};
+const kindMap={Stays:'stay',Flights:'flight',Tours:'tour',Transfers:'transfer','Car rental':'car_rental',Packages:'package'};
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeKind=kindMap[tab.dataset.kind]||'stay';$('search-feedback').textContent='Search '+tab.dataset.kind.toLowerCase()+' on VAYGO.';}));
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function money(value,currency='USD'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency}).format(Number(value||0));}catch{return Number(value||0).toFixed(2)+' '+currency;}}
@@ -28,6 +28,7 @@ async function search(){
  feedback.textContent='Showing published listings only. Dates and inventory are subject to provider confirmation.';renderProducts(data||[]);
 }
 $('search-form').addEventListener('submit',e=>{e.preventDefault();search();});
+document.querySelectorAll('[data-service-kind]').forEach(card=>card.addEventListener('click',()=>{const kind=card.dataset.serviceKind;document.querySelectorAll('.tab').forEach(t=>{const active=t.dataset.kind===kind;t.classList.toggle('active',active);if(active){activeKind=kindMap[kind]||'stay';$('search-feedback').textContent='Search '+kind.toLowerCase()+' on VAYGO.';}});}));
 function openBooking(p){
  selectedProduct=p;
  if(!currentUser){$('account-feedback').textContent='Please sign in or create an account before requesting a booking.';$('account').showModal();return;}
