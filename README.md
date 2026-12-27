@@ -37,3 +37,12 @@ The `.github/workflows/deploy.yml` workflow deploys the static website automatic
 4. Payment provider integration after eligibility and compliance checks
 5. Supplier APIs for global flights, stays and activities
 6. Multilingual content, currency display and localization
+
+
+## Supabase connection
+1. In Supabase Project Settings → API, copy the Project URL and the public publishable key (or legacy anon key).
+2. Replace the two placeholders in `supabase-config.js`.
+3. Never use the `service_role` key or any secret key in browser code or GitHub.
+4. The public website supports Supabase email/password sign-up and sign-in after configuration.
+5. The admin page verifies the signed-in user's `user_roles.role = 'admin'` before showing database counts. It is read-only in this release.
+6. Configure the Supabase Auth Site URL and Redirect URLs to include `https://ontriplao-tech.github.io` and `https://ontriplao-tech.github.io/on-tour-laos/`.
