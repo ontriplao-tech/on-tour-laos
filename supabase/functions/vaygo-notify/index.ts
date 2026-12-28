@@ -7,7 +7,9 @@ const env = (key: string) => Deno.env.get(key) ?? "";
 const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const money = (amount: unknown, currency: unknown) => {
   const n = Number(amount ?? 0);
-  return Number.isFinite(n) ? new Intl.NumberFormat("en-US", {style:"currency",currency:String(currency||"USD").trim()}).format(n) : String(amount ?? "");
+  if (!Number.isFinite(n)) return String(amount ?? "");
+  try { return new Intl.NumberFormat("en-US", {style:"currency",currency:String(currency||"USD").trim()}).format(n); }
+  catch { return `${n.toFixed(2)} ${String(currency||"USD").trim()}`; }
 };
 async function send(to: string, subject: string, html: string) {
   if (!to) return;
@@ -28,7 +30,7 @@ async function bookingFor(id: string) {
 }
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed",{status:405});
-  if (!env("RESEND_API_KEY") || !env("VAYGO_WEBHOOK_SECRET") || !env("VAYGO_FROM_EMAIL") || !env("VAYGO_OPERATIONS_EMAIL") || !env("SUPABASE_SERVICE_ROLE_KEY")) {
+  if (!env("RESEND_API_KEY") || !env("VAYGO_WEBHOOK_SECRET") || !env("VAYGO_FROM_EMAIL") || !env("VAYGO_OPERATIONS_EMAIL") || !env("SUPABASE_URL") || !env("SUPABASE_SERVICE_ROLE_KEY")) {
     return new Response("Notification secrets are not configured",{status:503});
   }
   if (req.headers.get("x-vaygo-webhook-secret") !== env("VAYGO_WEBHOOK_SECRET")) {
