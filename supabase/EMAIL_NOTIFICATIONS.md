@@ -11,7 +11,8 @@ The customer website is static, so email delivery runs in a Supabase Edge Functi
    - `VAYGO_WEBHOOK_SECRET`: a long random secret shared only with the database webhook configuration
    - `VAYGO_FROM_EMAIL`: verified sender, e.g. `VAYGO <bookings@your-verified-domain>`
    - `VAYGO_OPERATIONS_EMAIL`: inbox used by the VAYGO operations team
-   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: project URL and service-role key from Supabase secrets/settings
+
+   Supabase automatically provides `SUPABASE_URL` and its server-side service key to Edge Functions; do not copy these into the website or commit them.
 4. In Supabase Database Webhooks, create POST webhooks to:
    `https://YOUR_PROJECT_REF.supabase.co/functions/v1/vaygo-notify`
    Add header `x-vaygo-webhook-secret: YOUR_VAYGO_WEBHOOK_SECRET`.
