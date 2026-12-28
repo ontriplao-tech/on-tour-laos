@@ -88,6 +88,7 @@ begin
   return new;
 end;
 $;
+revoke all on function public.sync_manual_payment_status() from public, anon, authenticated;
 drop trigger if exists manual_payment_status_sync on public.payment_submissions;
 create trigger manual_payment_status_sync before update of status on public.payment_submissions
 for each row execute function public.sync_manual_payment_status();
@@ -100,7 +101,8 @@ begin
  update public.bookings set payment_status='pending' where id=new.booking_id;
  return new;
 end;
-$$;
+$;
+revoke all on function public.mark_manual_payment_pending() from public, anon, authenticated;
 drop trigger if exists manual_payment_pending_on_insert on public.payment_submissions;
 create trigger manual_payment_pending_on_insert after insert on public.payment_submissions
 for each row execute function public.mark_manual_payment_pending();
@@ -190,7 +192,7 @@ begin
   new.status := 'pending';
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists validate_manual_payment_submission_before_insert on public.payment_submissions;
 create trigger validate_manual_payment_submission_before_insert
