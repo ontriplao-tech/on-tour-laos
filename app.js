@@ -143,21 +143,36 @@ $('account-form').addEventListener('submit',async e=>{
 });
 async function loadProfile(){
  if(!db||!currentUser)return;
- const {data,error}=await db.from('profiles').select('full_name,phone,preferred_language,preferred_currency').eq('id',currentUser.id).maybeSingle();
+ const {data,error}=await db.from('profiles').select('full_name,phone,preferred_language,preferred_currency,avatar_url').eq('id',currentUser.id).maybeSingle();
  if(error){$('profile-feedback').textContent='Profile details could not be loaded: '+error.message;return;}
- if(data){$('profile-name').value=data.full_name||currentUser.user_metadata?.full_name||'';$('profile-phone').value=data.phone||currentUser.user_metadata?.phone||'';$('profile-language').value=data.preferred_language||'en';$('profile-currency').value=data.preferred_currency||'USD';}
+ if(data){$('profile-name').value=data.full_name||currentUser.user_metadata?.full_name||'';$('profile-phone').value=data.phone||currentUser.user_metadata?.phone||'';$('profile-language').value=data.preferred_language||'en';$('profile-currency').value=data.preferred_currency||'USD';$('profile-avatar-preview').src=data.avatar_url||'';$('profile-avatar-preview').hidden=!data.avatar_url;}
 }
 $('member-profile').addEventListener('click',()=>{account.showModal();$('profile-panel').hidden=false;$('account-history').hidden=true;$('account-switch').hidden=true;});
 $('profile-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!db||!currentUser)return;
  const full_name=$('profile-name').value.trim(),phone=$('profile-phone').value.trim()||null,preferred_language=$('profile-language').value,preferred_currency=$('profile-currency').value;
+ let avatarUrl=null;
+ const avatarFile=$('profile-avatar-file').files?.[0];
+ if(avatarFile){
+  if(!['image/png','image/jpeg','image/webp'].includes(avatarFile.type)||avatarFile.size>5*1024*1024){$('profile-feedback').textContent='Choose JPG, PNG or WebP up to 5 MB.';return;}
+  const ext=avatarFile.type==='image/jpeg'?'jpg':avatarFile.type.split('/')[1],path=currentUser.id+'/profile-'+crypto.randomUUID()+'.'+ext;
+  const up=await db.storage.from('vaygo-media').upload(path,avatarFile,{upsert:false,contentType:avatarFile.type});
+  if(up.error){$('profile-feedback').textContent='Photo upload failed: '+up.error.message;return;}
+  avatarUrl=db.storage.from('vaygo-media').getPublicUrl(path).data.publicUrl;
+ }else{
+  const {data}=await db.from('profiles').select('avatar_url').eq('id',currentUser.id).maybeSingle();avatarUrl=data?.avatar_url||null;
+  if($('profile-avatar-remove').dataset.remove==='true')avatarUrl=null;
+ }
+
  $('profile-feedback').textContent='Saving profile…';
  const auth=await db.auth.updateUser({data:{full_name,phone}});
  if(auth.error){$('profile-feedback').textContent='Could not update account: '+auth.error.message;return;}
- const {error}=await db.from('profiles').update({full_name,phone,preferred_language,preferred_currency}).eq('id',currentUser.id);
+ const {error}=await db.from('profiles').update({full_name,phone,preferred_language,preferred_currency,avatar_url:avatarUrl}).eq('id',currentUser.id);
  if(error){$('profile-feedback').textContent='Account updated, but profile preferences could not be saved: '+error.message;return;}
  currentUser=auth.data.user;syncMemberHeader();$('profile-feedback').textContent='Profile saved successfully.';
 });
+$('profile-avatar-file').addEventListener('change',()=>{const f=$('profile-avatar-file').files?.[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>5*1024*1024){$('profile-avatar-file').value='';$('profile-feedback').textContent='Choose JPG, PNG or WebP up to 5 MB.';return;}$('profile-avatar-preview').src=URL.createObjectURL(f);$('profile-avatar-preview').hidden=false;$('profile-avatar-remove').dataset.remove='false';});
+$('profile-avatar-remove').addEventListener('click',()=>{$('profile-avatar-file').value='';$('profile-avatar-preview').removeAttribute('src');$('profile-avatar-preview').hidden=true;$('profile-avatar-remove').dataset.remove='true';});
 function syncMemberHeader(){
  const signed=!!currentUser;
  document.querySelectorAll('.header-actions a[href="#account"]').forEach(x=>x.hidden=signed);
