@@ -110,3 +110,71 @@ using (bucket_id='payment-proofs' and ((storage.foldername(name))[1]=auth.uid():
 drop policy if exists "Customers delete own VAYGO payment proofs" on storage.objects;
 create policy "Customers delete own VAYGO payment proofs" on storage.objects for delete to authenticated
 using (bucket_id='payment-proofs' and (storage.foldername(name))[1]=auth.uid()::text);
+
+
+-- Validate customer payment submissions against the actual booking on the server.
+-- This prevents a customer from submitting a fabricated amount/currency or
+-- attaching a payment to a booking they do not own.
+create or replace function public.validate_manual_payment_submission()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_booking public.bookings;
+begin
+  if auth.uid() is null or new.user_id <> auth.uid() then
+    raise exception 'You can only submit payment details for your own account';
+  end if;
+
+  select * into v_booking
+  from public.bookings
+  where id = new.booking_id
+  for update;
+
+  if not found or v_booking.user_id <> auth.uid() then
+    raise exception 'Booking not found or not owned by this account';
+  end if;
+
+  if v_booking.status in ('cancelled','completed','refunded') then
+    raise exception 'This booking is not accepting payment submissions';
+  end if;
+
+  if v_booking.payment_status in ('paid','refunded') then
+    raise exception 'This booking is already paid or refunded';
+  end if;
+
+  if round(new.amount, 2) <> round(v_booking.total, 2)
+     or upper(trim(new.currency)) <> upper(trim(v_booking.currency)) then
+    raise exception 'Payment amount and currency must match the booking total';
+  end if;
+
+  if exists (
+    select 1 from public.payment_submissions p
+    where p.booking_id = new.booking_id and p.status = 'pending'
+  ) then
+    raise exception 'A payment submission is already awaiting review for this booking';
+  end if;
+
+  new.status := 'pending';
+  return new;
+end;
+$$;
+
+drop trigger if exists validate_manual_payment_submission_before_insert on public.payment_submissions;
+create trigger validate_manual_payment_submission_before_insert
+before insert on public.payment_submissions
+for each row execute function public.validate_manual_payment_submission();
+
+-- A later duplicate submission must never downgrade an already-paid booking.
+create or replace function public.mark_manual_payment_pending()
+returns trigger language plpgsql security definer set search_path=public
+as $$
+begin
+ update public.bookings
+ set payment_status='pending'
+ where id=new.booking_id and payment_status not in ('paid','refunded');
+ return new;
+end;
+$$;
