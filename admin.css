@@ -5,3 +5,77 @@
 @media(max-width:650px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.section-title,.admin-toolbar{align-items:flex-start;flex-direction:column}.data-row{align-items:flex-start;flex-direction:column}.row-actions{width:100%}.admin-section{padding:14px}}
 
 .booking-admin-details{margin-top:10px}.booking-admin-details summary{cursor:pointer;color:#087d83;font-weight:800;font-size:12px}.booking-detail-body{margin-top:10px;padding:12px;background:#f7fafc;border-radius:9px;font-size:12px}.booking-detail-body p{margin:7px 0;color:#526176;line-height:1.55}.form-grid label small{display:block;font-size:10px;font-weight:500;margin-top:3px}.data-row>div:first-child{min-width:0}
+
+
+/* VAYGO Admin — structured operations workspace */
+:root{--admin-shadow:0 8px 28px rgba(16,31,58,.045)}
+body{background:#f3f6fb}
+.top{position:sticky;top:0;z-index:20;padding:0 max(24px,calc((100% - 1360px)/2));box-shadow:0 2px 12px rgba(16,31,58,.035)}
+main{max-width:1360px;padding:30px 26px 64px}
+.intro{max-width:none;margin:0 0 24px}
+.intro h1{font-size:34px;letter-spacing:-.035em}
+.intro>p:last-child{margin:0;color:var(--muted)}
+#dashboard{display:grid;grid-template-columns:238px minmax(0,1fr);column-gap:22px;align-items:start}
+#dashboard>.admin-toolbar,#dashboard>.stats,#dashboard>.report-panel{grid-column:1/-1}
+.admin-toolbar{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px 20px;margin-bottom:2px;box-shadow:var(--admin-shadow)}
+.admin-toolbar>div strong{font-size:15px}
+.admin-toolbar p{font-size:12px}
+.admin-toolbar .link-button{margin:0}
+#dashboard>.stats{gap:14px;margin:14px 0 4px}
+#dashboard>.stats article{padding:17px 19px;box-shadow:var(--admin-shadow);border-radius:14px}
+#dashboard>.stats span{font-size:12px;font-weight:700}
+#dashboard>.stats b{font-size:27px;letter-spacing:-.04em}
+#dashboard>.report-panel{display:block;margin:14px 0 4px;padding:20px;box-shadow:var(--admin-shadow)}
+.report-panel>.section-title{align-items:center}
+.report-panel h3{font-size:14px;margin:22px 0 8px}
+.report-stats{margin:16px 0}
+.report-stats article{background:#f8fafd;border-radius:11px;padding:14px}
+.report-stats b{font-size:23px}
+.admin-tabs{grid-column:1;grid-row:4 / span 5;position:sticky;top:88px;align-self:stretch;display:flex;flex-direction:column;gap:5px;overflow:visible;margin:14px 0 0;padding:13px 10px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--admin-shadow);height:max-content}
+.admin-tabs:before{content:"WORKSPACE MENU";display:block;padding:5px 11px 10px;color:#8995a8;font-size:10px;font-weight:850;letter-spacing:.13em}
+.admin-tab{width:100%;text-align:left;display:flex;align-items:center;gap:11px;border-radius:9px;padding:12px 11px;font-size:13px;transition:background .16s,color .16s}
+.admin-tab:before{content:"";width:7px;height:7px;border:1.5px solid #a7b3c3;border-radius:3px;flex:none}
+.admin-tab:hover{background:#f4f8fb;color:var(--navy)}
+.admin-tab.active{background:#eaf9f8;color:#087d83;border:0}
+.admin-tab.active:before{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 0 3px rgba(53,213,207,.15)}
+.admin-section{grid-column:2;background:#fff;border:1px solid var(--line);border-radius:15px;padding:23px;margin:14px 0 0;box-shadow:var(--admin-shadow);min-width:0}
+.section-title{padding-bottom:14px;border-bottom:1px solid #edf1f6}
+.section-title .eyebrow{margin:0 0 3px}
+.section-title h2{font-size:20px;letter-spacing:-.02em}
+.section-title>div>p:last-child{font-size:12px;color:var(--muted)}
+.section-title .link-button{margin:0}
+.editor{background:#f7f9fc;border-color:#e7edf4}
+.form-grid{gap:16px}
+.form-grid label,.editor label{color:#526176}
+.form-grid input,.form-grid select,.form-grid textarea{min-height:42px;border-color:#dce4ee}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,.field input:focus{outline:3px solid rgba(53,213,207,.18);border-color:#35bdb8}
+.link-button{margin-top:0;min-height:40px;padding:10px 16px;transition:transform .15s,filter .15s}
+.link-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.data-row{padding:15px;border-radius:11px;background:#fff}
+.data-row strong{font-size:13px}
+.data-row p{font-size:12px;line-height:1.55}
+.data-row button{cursor:pointer}
+.admin-footnote{background:#f7f9fc;border:1px solid var(--line);padding:12px 14px;border-radius:10px}
+#dashboard>.admin-footnote{grid-column:1/-1}
+#login-panel{max-width:680px;margin:24px auto;box-shadow:var(--admin-shadow)}
+@media(max-width:850px){
+ #dashboard{grid-template-columns:190px minmax(0,1fr);column-gap:14px}
+ .admin-section{padding:17px}
+ .admin-tabs{top:82px}
+}
+@media(max-width:650px){
+ main{padding:22px 14px 44px}
+ .intro h1{font-size:29px}
+ #dashboard{display:flex;flex-direction:column;gap:12px}
+ #dashboard>.admin-toolbar,#dashboard>.stats,#dashboard>.report-panel,.admin-tabs,.admin-section,#dashboard>.admin-footnote{width:100%;margin:0}
+ #dashboard>.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard>.stats article{padding:13px}
+ #dashboard>.stats b{font-size:23px}
+ #dashboard>.report-panel{padding:15px}
+ .admin-tabs{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:5px}
+ .admin-tabs:before{grid-column:1/-1;padding:3px 8px 6px}
+ .admin-tab{padding:10px 8px;font-size:12px}
+ .admin-section{padding:15px}
+ .report-panel>.section-title{align-items:flex-start}
+ .report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
