@@ -14,3 +14,5 @@
 .search-form{grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch}.search-form .destination{grid-column:auto}.search-form .search-button{min-width:190px}@media(max-width:620px){.search-form{grid-template-columns:1fr}.search-form .search-button{grid-column:auto;width:100%;min-width:0}.search-panel{margin-top:28px}.tabs{gap:4px}.tab{font-size:12px;padding:9px 10px}}
 
 .destination-card[role="button"]{cursor:pointer}.destination-card[role="button"]:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
+
+.partner-access a{color:#087e7a;text-decoration:none;font-weight:700}.partner-access a:hover{text-decoration:underline}
