@@ -45,7 +45,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $$
 declare
   v_booking public.bookings;
 begin
