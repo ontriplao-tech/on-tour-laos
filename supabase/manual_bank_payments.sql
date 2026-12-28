@@ -41,23 +41,53 @@ create policy "Customers submit own payment proof" on public.payment_submissions
 drop policy if exists "Admins review payment submissions" on public.payment_submissions;
 create policy "Admins review payment submissions" on public.payment_submissions for update to authenticated using (public.current_app_role() = 'admin') with check (public.current_app_role() = 'admin');
 create or replace function public.sync_manual_payment_status()
-returns trigger language plpgsql security definer set search_path=public
-as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+declare
+  v_booking public.bookings;
 begin
- if new.status is distinct from old.status then
-   new.reviewed_at := now();
-   new.reviewed_by := auth.uid();
-   if new.status = 'approved' then
-     update public.bookings set payment_status='paid' where id=new.booking_id;
-   elsif new.status = 'rejected' then
-     update public.bookings set payment_status='failed' where id=new.booking_id;
-   elsif new.status = 'pending' then
-     update public.bookings set payment_status='pending' where id=new.booking_id;
-   end if;
- end if;
- return new;
+  if new.status is distinct from old.status then
+    -- A reviewed decision is final. This prevents an approved transfer from
+    -- being changed later and silently downgrading a paid booking.
+    if old.status in ('approved','rejected') then
+      raise exception 'A reviewed payment submission cannot be changed';
+    end if;
+
+    select * into v_booking
+    from public.bookings
+    where id = new.booking_id
+    for update;
+
+    if not found then
+      raise exception 'Booking not found';
+    end if;
+
+    if new.status = 'approved' then
+      if v_booking.status in ('cancelled','completed','refunded')
+         or v_booking.payment_status in ('paid','refunded') then
+        raise exception 'This booking cannot accept payment approval';
+      end if;
+      update public.bookings
+      set payment_status = 'paid'
+      where id = new.booking_id;
+    elsif new.status = 'rejected' then
+      update public.bookings
+      set payment_status = 'failed'
+      where id = new.booking_id
+        and payment_status not in ('paid','refunded');
+    else
+      raise exception 'Invalid payment review transition';
+    end if;
+
+    new.reviewed_at := now();
+    new.reviewed_by := auth.uid();
+  end if;
+  return new;
 end;
-$$;
+$;
 drop trigger if exists manual_payment_status_sync on public.payment_submissions;
 create trigger manual_payment_status_sync before update of status on public.payment_submissions
 for each row execute function public.sync_manual_payment_status();

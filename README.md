@@ -31,7 +31,7 @@ https://ontriplao-tech.github.io/on-tour-laos/
 ## Admin features
 - Manage destinations and travel products
 - Configure bank accounts and QR payment images
-- Review customer payment submissions and proof images
+- Review customer payment submissions and proof images; approved/rejected decisions are locked to prevent accidental reversal
 - Update booking and payment statuses after manual verification
 - View booking, payment and operational reports
 - Review booking status history and estimated product margin
