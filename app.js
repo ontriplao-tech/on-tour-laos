@@ -26,6 +26,27 @@ async function search(){
  feedback.textContent='Showing published listings only. Dates and inventory are subject to provider confirmation.';renderProducts(data||[]);
 }
 $('search-form').addEventListener('submit',e=>{e.preventDefault();search();});
+async function loadDestinationCards(){
+ const grid=document.querySelector('.destination-grid');
+ if(!db||!grid)return;
+ const {data,error}=await db.from('destinations').select('name,country,description,image_url').eq('is_published',true).order('name').limit(12);
+ if(error||!data?.length)return;
+ grid.replaceChildren();
+ data.forEach(d=>{
+  const card=el('article','destination-card');
+  card.tabIndex=0;card.setAttribute('role','button');
+  card.setAttribute('aria-label','Search travel options in '+d.name);
+  if(d.image_url)card.style.backgroundImage='url("'+String(d.image_url).replace(/["\\\\]/g,'')+'")';
+  else card.style.backgroundImage='linear-gradient(145deg,#23435a,#101f3a)';
+  const content=el('div',''),tag=el('span','card-tag','DISCOVER LAOS'),title=el('h3','',d.name),country=el('p','',d.country||'Laos');
+  content.append(tag,title,country);card.append(content);
+  const choose=()=>{ $('destination').value=d.name;activeKind=null;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));$('search-feedback').textContent='Searching all published VAYGO services in '+d.name+'…';document.querySelector('#explore')?.scrollIntoView({behavior:'smooth',block:'start'});search(); };
+  card.addEventListener('click',choose);
+  card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});
+  grid.append(card);
+ });
+}
+
 document.querySelectorAll('[data-service-kind]').forEach(card=>card.addEventListener('click',()=>{const kind=card.dataset.serviceKind;document.querySelectorAll('.tab').forEach(t=>{const active=t.dataset.kind===kind;t.classList.toggle('active',active);if(active){activeKind=kindMap[kind]||'stay';$('search-feedback').textContent='Search '+kind.toLowerCase()+' on VAYGO.';}});}));
 function openBooking(p){
  selectedProduct=p;
@@ -153,6 +174,7 @@ $('member-signout').addEventListener('click',async()=>{
  $('booking-history').replaceChildren(el('p','form-note','Sign in to view your VAYGO booking history.'));
 });
 if(db){
+ loadDestinationCards();
  db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});
  db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});
 }else syncMemberHeader();
