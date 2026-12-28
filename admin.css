@@ -130,3 +130,10 @@ footer{text-align:center;padding:20px;color:#8793a5;font-size:9px;font-weight:70
  .admin-toolbar .link-button{align-self:flex-end}
  .section-title{flex-direction:column}
 }
+
+.booking-filters{display:grid;grid-template-columns:minmax(220px,1fr) 190px auto;align-items:end;gap:10px;margin:14px 0 4px;padding:12px;background:#f7f9fc;border:1px solid #edf1f5;border-radius:9px}
+.booking-filters label{display:block;color:#617188;font-size:10px;font-weight:800}
+.booking-filters label span{display:block;margin-bottom:5px}
+.booking-filters input,.booking-filters select{width:100%;height:37px;padding:8px 10px;border:1px solid #dce4ed;border-radius:7px;background:#fff;color:var(--navy);font:12px inherit}
+.booking-filters p{margin:0 0 9px;color:#78869a;font-size:10px;text-align:right;white-space:nowrap}
+@media(max-width:720px){.booking-filters{grid-template-columns:1fr 1fr}.booking-filters .booking-search{grid-column:1/-1}.booking-filters p{grid-column:1/-1;text-align:left;margin:0}}
