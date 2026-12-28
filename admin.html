@@ -60,7 +60,7 @@ $('refresh-bookings').onclick=loadBookings;$('refresh-customers').onclick=loadCu
 
 async function loadReports(){
  const box=$('report-recent');box.replaceChildren();
- const {data:bookings,error}=await db.from('bookings').select('booking_reference,customer_name,customer_email,status,payment_status,total,currency,created_at').order('created_at',{ascending:false}).limit(1000);
+ const {data:bookings,error}=await db.from('bookings').select('booking_reference,customer_name,customer_email,status,payment_status,total,currency,travel_start,travel_end,travelers,created_at').order('created_at',{ascending:false}).limit(1000);
  if(error){$('report-message').textContent='Report could not load: '+error.message;box.textContent='Unable to load bookings.';return;}
  const rows=bookings||[],paid=rows.filter(b=>b.payment_status==='paid').length,confirmed=rows.filter(b=>b.status==='confirmed').length;
  $('report-booking-value').textContent=String(rows.length);$('report-paid-value').textContent=String(paid);$('report-pending-payments').textContent=String(rows.filter(b=>b.payment_status==='pending').length);$('report-confirmed').textContent=String(confirmed);
