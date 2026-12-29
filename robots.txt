@@ -1,2 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
+Disallow: /workspace.html
+Disallow: /ceo.html
+Disallow: /staff.html
+Disallow: /hotel-portal.html
+Disallow: /provider-portal.html
+
+Sitemap: https://ontriplao-tech.github.io/on-tour-laos/sitemap.xml
