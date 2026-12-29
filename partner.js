@@ -9,7 +9,7 @@ async function loadProducts(){const box=$('products-list');box.innerHTML='<p cla
 function editProduct(p){editing=p.id;$('product-id').value=p.id;$('product-form-title').textContent='Edit listing';$('p-title').value=p.title;$('p-type').value=p.type;$('p-location').value=p.location||'';$('p-price').value=p.price;$('p-currency').value=p.currency||'USD';$('p-inventory').value=p.inventory_count??'';$('p-description').value=p.description||'';$('product-form-wrap').hidden=false}
 $('product-form').addEventListener('submit',async e=>{e.preventDefault();const payload={partner_id:partner.id,title:$('p-title').value.trim(),slug:slug($('p-title').value)+'-'+(editing?editing.slice(0,6):crypto.randomUUID().slice(0,6)),type:$('p-type').value,location:$('p-location').value.trim(),price:Number($('p-price').value),currency:$('p-currency').value.trim().toUpperCase(),inventory_count:$('p-inventory').value===''?null:Number($('p-inventory').value),description:$('p-description').value.trim(),is_published:false};msg('product-message','Saving…');const result=editing?await db.from('products').update(payload).eq('id',editing):await db.from('products').insert(payload);if(result.error){msg('product-message',result.error.message);return}msg('product-message','Saved. VAYGO must review and publish listing changes.');resetForm();await loadProducts()});
 
-function populateAvailabilityProducts(){
+function localDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}\nfunction populateAvailabilityProducts(){
  const sel=$('availability-product');if(!sel)return;sel.innerHTML=productRows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+'</option>').join('');
 }
 async function loadRoomTypes(){
@@ -30,7 +30,7 @@ async function loadAvailability(){
   await loadRoomTypes();
   const roomId=$('availability-room-type').value;
   if(!roomId){$('availability-list').innerHTML='<div class="empty">Create a room type before adding daily availability.</div>';return}
-  const {data,error}=await db.from('hotel_room_inventory').select('stay_date,available_rooms,price_override,is_closed,min_stay').eq('room_type_id',roomId).gte('stay_date',new Date().toISOString().slice(0,10)).order('stay_date').limit(45);
+  const {data,error}=await db.from('hotel_room_inventory').select('stay_date,available_rooms,price_override,is_closed,min_stay').eq('room_type_id',roomId).gte('stay_date',localDate(new Date())).order('stay_date').limit(45);
   if(error){$('availability-list').textContent=error.message;return}
   $('availability-list').innerHTML=(data||[]).map(x=>'<article class="item"><div><strong>'+esc(x.stay_date)+'</strong><p>'+esc(x.available_rooms)+' rooms · '+(x.price_override==null?'Base rate':esc(x.price_override)+' override')+' · Min stay '+esc(x.min_stay)+'</p></div><span class="tag">'+(x.is_closed?'Closed':'Open')+'</span></article>').join('')||'<div class="empty">No future dates configured yet.</div>';
  }else{
@@ -54,7 +54,7 @@ $('availability-form').addEventListener('submit',async e=>{
  const productId=$('availability-product').value,roomId=$('availability-room-type').value;
  if(type==='hotel'&&!roomId){msg('availability-message','Create/select a room type first.');return}
  const rows=[];for(let d=new Date(start+'T00:00:00');d<=new Date(end+'T00:00:00');d.setDate(d.getDate()+1)){
-  const day=d.toISOString().slice(0,10);
+  const day=localDate(d);
   if(type==='hotel')rows.push({room_type_id:roomId,stay_date:day,available_rooms:Number($('availability-units').value),price_override:$('availability-price').value===''?null:Number($('availability-price').value),is_closed:$('availability-closed').checked,min_stay:Number($('availability-min-stay').value||1)});
   else rows.push({product_id:productId,service_date:day,available_units:Number($('availability-units').value),price_override:$('availability-price').value===''?null:Number($('availability-price').value),is_closed:$('availability-closed').checked,note:null});
  }
