@@ -4,7 +4,24 @@ const configured=!!(cfg.url&&cfg.anonKey&&!cfg.url.includes('YOUR_')&&!cfg.anonK
 const db=configured&&window.supabase?window.supabase.createClient(cfg.url,cfg.anonKey):null;
 const $=id=>document.getElementById(id);
 const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+
 $('year').textContent=new Date().getFullYear();
+async function applyHomepageContent(){
+ if(!db)return;
+ const {data,error}=await db.from('site_content').select('content').eq('content_key','homepage').maybeSingle();
+ if(error||!data?.content)return;
+ const c=data.content,hero=document.querySelector('.hero');
+ const eyebrow=document.querySelector('.hero-content .eyebrow');
+ const h1=document.querySelector('.hero h1');
+ const copy=document.querySelector('.hero-copy');
+ if(eyebrow&&c.eyebrow)eyebrow.textContent=c.eyebrow;
+ if(h1&&(c.title_line_1||c.title_line_2)){h1.replaceChildren();h1.append(document.createTextNode(c.title_line_1||''));if(c.title_line_2){h1.append(document.createElement('br'));const em=document.createElement('em');em.textContent=c.title_line_2;h1.append(em);}}
+ if(copy&&c.description)copy.textContent=c.description;
+ if(hero&&c.hero_image_url){const safe=String(c.hero_image_url).replace(/["\\\\]/g,'');hero.style.backgroundImage="linear-gradient(115deg,rgba(10,27,52,.90),rgba(16,42,72,.66)),url('"+safe+"')";hero.style.backgroundPosition='center';hero.style.backgroundSize='cover';}
+ if(c.logo_url){document.querySelectorAll('.brand img').forEach(img=>{img.src=c.logo_url;img.style.width='auto';img.style.maxWidth='150px';img.style.maxHeight='42px';img.style.objectFit='contain';});}
+ const footer=document.querySelector('footer>p');if(footer&&c.footer_tagline)footer.textContent=c.footer_tagline;
+}
+
  
 let activeKind='stay',selectedProduct=null,currentUser=null,accountMode='signin',lastBookingId=null,lastBookingTotal=0,lastBookingCurrency='USD',activeBankAccounts=[];
 const kindMap={Stays:'stay',Tours:'tour',Transfers:'transfer','Car rental':'car_rental',Packages:'package'};
@@ -231,7 +248,8 @@ $('member-signout').addEventListener('click',async()=>{
  $('booking-history').replaceChildren(el('p','form-note','Sign in to view your VAYGO booking history.'));
 });
 if(db){
- loadDestinationCards();
+ applyHomepageContent();
+loadDestinationCards();
  db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});
  db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;syncMemberHeader();if(currentUser)loadBookings();});
 }else syncMemberHeader();
