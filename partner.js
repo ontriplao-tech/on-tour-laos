@@ -8,6 +8,26 @@ $('new-product').onclick=()=>{resetForm();$('product-form-wrap').hidden=false};$
 async function loadProducts(){const box=$('products-list');box.innerHTML='<p class="muted">Loading…</p>';const {data,error}=await db.from('products').select('id,title,type,location,price,currency,inventory_count,is_published,description').eq('partner_id',partner.id).order('created_at',{ascending:false});if(error){box.textContent=error.message;return}if(!data?.length){box.innerHTML='<div class="empty">No listings yet. Add your first '+(type==='hotel'?'hotel or accommodation':'service')+' to submit it for VAYGO review.</div>';return}box.innerHTML=data.map(p=>'<article class="item"><div><strong>'+esc(p.title)+'</strong><p>'+esc(p.location||'Location not set')+' · '+esc(p.type)+' · '+esc(p.price)+' '+esc(p.currency)+'</p><span class="tag">'+(p.is_published?'Published':'Pending VAYGO review')+'</span></div><button class="btn secondary" data-edit="'+esc(p.id)+'">Edit</button></article>').join('');box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProduct(data.find(p=>p.id===b.dataset.edit)))}
 function editProduct(p){editing=p.id;$('product-id').value=p.id;$('product-form-title').textContent='Edit listing';$('p-title').value=p.title;$('p-type').value=p.type;$('p-location').value=p.location||'';$('p-price').value=p.price;$('p-currency').value=p.currency||'USD';$('p-inventory').value=p.inventory_count??'';$('p-description').value=p.description||'';$('product-form-wrap').hidden=false}
 $('product-form').addEventListener('submit',async e=>{e.preventDefault();const payload={partner_id:partner.id,title:$('p-title').value.trim(),slug:slug($('p-title').value)+'-'+(editing?editing.slice(0,6):crypto.randomUUID().slice(0,6)),type:$('p-type').value,location:$('p-location').value.trim(),price:Number($('p-price').value),currency:$('p-currency').value.trim().toUpperCase(),inventory_count:$('p-inventory').value===''?null:Number($('p-inventory').value),description:$('p-description').value.trim(),is_published:false};msg('product-message','Saving…');const result=editing?await db.from('products').update(payload).eq('id',editing):await db.from('products').insert(payload);if(result.error){msg('product-message',result.error.message);return}msg('product-message','Saved. VAYGO must review and publish listing changes.');resetForm();await loadProducts()});
-async function loadBookings(){const box=$('bookings-list');box.innerHTML='<p class="muted">Loading…</p>';const {data,error}=await db.rpc('partner_booking_requests');if(error){box.textContent=error.message;return}if(!data?.length){box.innerHTML='<div class="empty">No booking requests for your listings yet.</div>';return}box.innerHTML=data.map(b=>'<article class="item"><div><strong>'+esc(b.booking_reference)+' · '+esc(b.service_title)+'</strong><p>'+esc(b.customer_name)+' · '+esc(b.travel_start||'Dates not set')+(b.travel_end?' – '+esc(b.travel_end):'')+' · Qty '+esc(b.quantity)+'</p><span class="tag">'+esc(b.booking_status)+'</span></div><small class="muted">'+new Date(b.requested_at).toLocaleString()+'</small></article>').join('')}
+async function loadBookings(){
+ const box=$('bookings-list');box.innerHTML='<p class="muted">Loading…</p>';
+ const {data,error}=await db.rpc('partner_booking_requests');
+ if(error){box.textContent=error.message;return}
+ if(!data?.length){box.innerHTML='<div class="empty">No booking requests for your listings yet.</div>';return}
+ box.innerHTML=data.map(b=>{
+  const response=b.partner_response;
+  const state=response==='accepted'?'Accepted by partner':response==='declined'?'Declined by partner':'Awaiting your response';
+  const actions=!response?'<div class="response-actions"><button class="btn" data-response="accepted" data-item-id="'+esc(b.booking_item_id)+'">Accept request</button><button class="btn secondary" data-response="declined" data-item-id="'+esc(b.booking_item_id)+'">Decline</button></div>':'';
+  return '<article class="item"><div><strong>'+esc(b.booking_reference)+' · '+esc(b.service_title)+'</strong><p>'+esc(b.customer_name)+' · '+esc(b.travel_start||'Dates not set')+(b.travel_end?' – '+esc(b.travel_end):'')+' · Qty '+esc(b.quantity)+'</p><span class="tag">'+esc(b.booking_status)+' · '+state+'</span>'+(b.partner_note?'<p class="muted">Your note: '+esc(b.partner_note)+'</p>':'')+actions+'</div><small class="muted">'+new Date(b.requested_at).toLocaleString()+'</small></article>';
+ }).join('');
+ box.querySelectorAll('[data-response]').forEach(button=>button.addEventListener('click',async()=>{
+  const decision=button.dataset.response;
+  const verb=decision==='accepted'?'accept':'decline';
+  if(!confirm('Are you sure you want to '+verb+' this booking request? This response cannot be changed in the portal.'))return;
+  const group=button.closest('.item');group.querySelectorAll('button').forEach(x=>x.disabled=true);
+  const {error}=await db.rpc('partner_respond_booking',{p_booking_item_id:button.dataset.itemId,p_decision:decision,p_note:null});
+  if(error){alert(error.message);group.querySelectorAll('button').forEach(x=>x.disabled=false);return}
+  await loadBookings();
+ }));
+}
 const opts=productTypeOptions();$('p-type').innerHTML=opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('');db.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;loadAccess()}});
 })();
