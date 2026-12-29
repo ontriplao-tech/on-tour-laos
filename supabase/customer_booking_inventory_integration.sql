@@ -18,6 +18,7 @@ create index if not exists partner_booking_responses_responded_by_idx on public.
 create index if not exists payment_submissions_bank_account_idx on public.payment_submissions(bank_account_id);
 create index if not exists payment_submissions_reviewed_by_idx on public.payment_submissions(reviewed_by);
 create index if not exists payment_transactions_booking_id_idx on public.payment_transactions(booking_id);
+grant select on public.hotel_room_types,public.hotel_room_inventory,public.provider_availability to anon,authenticated;
 alter table public.booking_inventory_holds enable row level security;
 revoke all on public.booking_inventory_holds from anon,authenticated;
 grant select on public.booking_inventory_holds to authenticated;
