@@ -7,4 +7,4 @@ Disallow: /staff.html
 Disallow: /hotel-portal.html
 Disallow: /provider-portal.html
 
-Sitemap: https://ontriplao-tech.github.io/on-tour-laos/sitemap.xml
+Sitemap: https://ontriplao-tech.github.io/vaygo/sitemap.xml
