@@ -104,7 +104,7 @@ begin
    v_room_id:=nullif(v_item->>'room_type_id','')::uuid;
    if v_product.type='stay' then
      select * into v_room from public.hotel_room_types where id=v_room_id;
-     v_price:=v_room.base_price;
+     select coalesce(sum(coalesce(i.price_override,v_room.base_price)),0) into v_price from public.hotel_room_inventory i where i.room_type_id=v_room.id and i.stay_date>=p_travel_start and i.stay_date<p_travel_end;
      insert into public.booking_items(booking_id,product_id,product_title_snapshot,product_type,quantity,unit_price,unit_cost,currency,details)
      values(v_booking.id,v_product.id,v_product.title,v_product.type,v_qty,v_price,0,v_product.currency,jsonb_build_object('room_type_id',v_room.id,'room_type_name',v_room.name,'check_in',p_travel_start,'check_out',p_travel_end,'nights',p_travel_end-p_travel_start)) returning id into v_item_id;
      for v_day in select generate_series(p_travel_start,p_travel_end-1,interval '1 day')::date loop
