@@ -48,6 +48,35 @@ async function loadDestinationCards(){
 }
 
 document.querySelectorAll('[data-service-kind]').forEach(card=>card.addEventListener('click',()=>{const kind=card.dataset.serviceKind;document.querySelectorAll('.tab').forEach(t=>{const active=t.dataset.kind===kind;t.classList.toggle('active',active);if(active){activeKind=kindMap[kind]||'stay';$('search-feedback').textContent='Search '+kind.toLowerCase()+' on VAYGO.';}});}));
+async function loadBookingRoomTypes(p){
+ const wrap=$('booking-room-wrap'),select=$('booking-room');wrap.hidden=true;select.replaceChildren();
+ if(p.type!=='stay')return;
+ wrap.hidden=false;
+ const {data,error}=await db.from('hotel_room_types').select('id,name,description,max_occupancy,base_price,currency').eq('product_id',p.id).eq('is_active',true).order('base_price');
+ if(error||!data?.length){$('booking-feedback').textContent='This hotel has not published room types and dated availability yet. Please contact VAYGO.';return;}
+ data.forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=r.name+' · '+money(r.base_price,r.currency)+' / night · up to '+r.max_occupancy;select.append(o);});
+ await updateBookingQuote();
+}
+async function updateBookingQuote(){
+ if(!selectedProduct)return;
+ const p=selectedProduct,start=$('booking-start').value,end=$('booking-end').value,qty=p.type==='stay'?Number($('booking-rooms').value||1):1;
+ if(p.type==='stay'){
+  const roomId=$('booking-room').value;if(!roomId||!start||!end||end<=start){$('booking-price').textContent='Select a room type and check-in/check-out dates';return;}
+  const {data:room}=await db.from('hotel_room_types').select('base_price,currency,max_occupancy').eq('id',roomId).maybeSingle();
+  if(!room)return;
+  const {data:days,error}=await db.from('hotel_room_inventory').select('stay_date,available_rooms,price_override,is_closed,min_stay').eq('room_type_id',roomId).gte('stay_date',start).lt('stay_date',end).order('stay_date');
+  const nights=Math.round((new Date(end+'T00:00:00')-new Date(start+'T00:00:00'))/86400000);
+  if(error||!days||days.length!==nights){$('booking-price').textContent='Availability not published for every selected night';return;}
+  if(days.some(d=>d.is_closed||d.available_rooms<qty||nights<d.min_stay)){$('booking-price').textContent='Not available for these dates or room count';return;}
+  const total=days.reduce((s,d)=>s+Number(d.price_override??room.base_price)*qty,0);
+  $('booking-price').textContent=money(total,room.currency)+' estimated · '+nights+' night(s) · '+qty+' room(s)';
+ }else if(['tour','transfer','car_rental'].includes(p.type)){
+  if(!start){$('booking-price').textContent=money(p.price,p.currency)+' · choose a service date';return;}
+  const {data:d,error}=await db.from('provider_availability').select('available_units,price_override,is_closed').eq('product_id',p.id).eq('service_date',start).maybeSingle();
+  if(error||!d||d.is_closed||d.available_units<1){$('booking-price').textContent='No provider availability published for this date';return;}
+  $('booking-price').textContent=money(d.price_override??p.price,p.currency)+' estimated · '+d.available_units+' available';
+ }else $('booking-price').textContent=money(p.price,p.currency)+' · subject to VAYGO confirmation';
+}
 function openBooking(p){
  selectedProduct=p;
  if(!currentUser){$('account-feedback').textContent='Please sign in or create an account before requesting a booking.';$('account').showModal();return;}
@@ -55,15 +84,28 @@ function openBooking(p){
  $('payment-proof-form').reset();$('payment-proof-form').querySelector('button').disabled=false;
  $('booking-title').textContent=p.title;$('booking-price').textContent=money(p.price,p.currency)+' · '+(p.type||'').replace('_',' ');
  $('booking-name').value=currentUser.user_metadata?.full_name||'';$('booking-email').value=currentUser.email||'';$('booking-feedback').textContent='';
- $('booking-start').value='';$('booking-end').value='';
+ $('booking-start').value='';$('booking-end').value='';$('booking-room-wrap').hidden=true;
+ $('booking-start').required=['stay','tour','transfer','car_rental'].includes(p.type);
+ $('booking-end').required=p.type==='stay';
  $('booking-dialog').showModal();
+ if(p.type==='stay')loadBookingRoomTypes(p);
 }
+$('booking-start').addEventListener('change',updateBookingQuote);
+$('booking-end').addEventListener('change',updateBookingQuote);
+$('booking-room').addEventListener('change',updateBookingQuote);
+$('booking-rooms').addEventListener('change',updateBookingQuote);
+
 $('booking-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!db||!currentUser||!selectedProduct)return;
  const start=$('booking-start').value||null,end=$('booking-end').value||null;
+ const isStay=selectedProduct.type==='stay',quantity=isStay?Number($('booking-rooms').value||1):1;
+ if(['stay','tour','transfer','car_rental'].includes(selectedProduct.type)&&!start){$('booking-feedback').textContent='Please choose a travel date.';return;}
+ if(isStay&&(!end||end<=start||!$('booking-room').value)){$('booking-feedback').textContent='Choose a room type and valid check-in/check-out dates.';return;}
  if(start&&end&&end<start){$('booking-feedback').textContent='End date must be on or after start date.';return;}
- $('booking-feedback').textContent='Submitting booking request…';
- const {data,error}=await db.rpc('create_booking',{p_items:[{product_id:selectedProduct.id,quantity:1}],p_customer_name:$('booking-name').value.trim(),p_customer_email:$('booking-email').value.trim(),p_customer_phone:$('booking-phone').value.trim()||null,p_travel_start:start,p_travel_end:end,p_travelers:Number($('booking-travelers').value),p_notes:$('booking-notes').value.trim()||null});
+ $('booking-feedback').textContent='Checking availability and submitting booking request…';
+ const item={product_id:selectedProduct.id,quantity};
+ if(isStay)item.room_type_id=$('booking-room').value;
+ const {data,error}=await db.rpc('create_booking',{p_items:[item],p_customer_name:$('booking-name').value.trim(),p_customer_email:$('booking-email').value.trim(),p_customer_phone:$('booking-phone').value.trim()||null,p_travel_start:start,p_travel_end:end,p_travelers:Number($('booking-travelers').value),p_notes:$('booking-notes').value.trim()||null});
  if(error){$('booking-feedback').textContent='Booking could not be submitted: '+error.message+' (the database booking function may still need to be installed).';return;}
  const booking=Array.isArray(data)?data[0]:data;lastBookingId=booking?.booking_id||booking?.id||null;lastBookingTotal=Number(booking?.total||0);lastBookingCurrency=(booking?.currency||selectedProduct.currency||'USD').trim().toUpperCase();
  if(!lastBookingId){$('booking-feedback').textContent='Booking response was incomplete. Please contact VAYGO support before paying.';return;}
