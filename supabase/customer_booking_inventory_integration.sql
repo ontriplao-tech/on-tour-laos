@@ -76,7 +76,7 @@ begin
      if p_travel_start is null or p_travel_end is null or p_travel_end<=p_travel_start then raise exception 'Choose valid hotel check-in and check-out dates'; end if;
      select * into v_room from public.hotel_room_types where id=(v_item->>'room_type_id')::uuid and product_id=v_product.id and is_active=true for update;
      if not found then raise exception 'Selected room type is no longer available'; end if;
-     if p_travelers>v_room.max_occupancy*v_qty then raise exception 'Traveler count exceeds the selected room capacity'; end if;
+     if v_room.currency <> v_product.currency then raise exception 'Room currency must match the hotel listing currency'; end if; if p_travelers>v_room.max_occupancy*v_qty then raise exception 'Traveler count exceeds the selected room capacity'; end if;
      v_nights:=p_travel_end-p_travel_start;
      for v_day in select generate_series(p_travel_start,p_travel_end-1,interval '1 day')::date loop
        select * into v_inv from public.hotel_room_inventory where room_type_id=v_room.id and stay_date=v_day for update;
